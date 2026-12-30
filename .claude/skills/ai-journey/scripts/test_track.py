@@ -152,6 +152,22 @@ class TrackTest(unittest.TestCase):
         self.run_track("exclude", "99991111")
         self.assertNotIn("> one", self.log("developer.md"))
 
+    def test_hooks_do_nothing_on_a_branch_without_the_script(self):
+        self.run_track("install")
+        with open(self.repo + "/.claude/settings.local.json") as f:
+            hooks = json.load(f)["hooks"]
+        commands = {e: hooks[e][0]["hooks"][0]["command"] for e in ("SessionStart", "UserPromptSubmit", "Stop")}
+
+        def run(event):
+            return subprocess.run(["sh", "-c", commands[event]], cwd=self.repo, env=self.env, capture_output=True, text=True,
+                                  input=json.dumps({"hook_event_name": event, "session_id": SID, "prompt_id": "p1"}))
+
+        self.assertIn("ai-journey", run("SessionStart").stdout)
+        os.remove(self.script)
+        for event in commands:
+            p = run(event)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, "", ""), event)
+
     def test_install_keeps_other_settings_and_failures_do_not_block(self):
         path = self.repo + "/.claude/settings.local.json"
         mine = {"model": "x", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine"}]}]}}

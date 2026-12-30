@@ -668,7 +668,10 @@ def is_ours(group):
 def cmd_install():
     settings = read_json(SETTINGS, {})
     hooks = settings.setdefault("hooks", {})
-    command = f"python3 {shlex.quote(os.path.abspath(__file__))} hook"
+    script = shlex.quote(os.path.abspath(__file__))
+    # Settings apply on every branch, but this file does not exist on all of them. Without the
+    # check, python3 would exit with 2, which tells Claude Code to block the prompt.
+    command = f"[ ! -f {script} ] || python3 {script} hook"
     for event in HOOK_EVENTS:
         groups = [g for g in hooks.get(event, []) if not is_ours(g)]
         hooks[event] = groups + [{"hooks": [{"type": "command", "command": command, "timeout": 30}]}]

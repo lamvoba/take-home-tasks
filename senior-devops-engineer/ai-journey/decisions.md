@@ -121,3 +121,13 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Why:** not stated
 - **Consequence:** the skill's script does not exist on `main`, but the hooks in `.claude/settings.local.json` call it on every branch. Python then exits with code 2, which Claude Code treats as "block". Found in the review, not fixed yet.
 - **Checked by:** `main` and `origin/main` are both still at `6d860d3`. Before committing, the solution was built and tested on Windows from a copy: 2 of 2 composition tests and 8 of 8 applicable end-to-end tests pass. The skill's 7 tests pass. The exit code was reproduced with a missing script path; the blocking itself was not tried in a live session.
+
+## D14: Tracking hooks do nothing on branches without the skill
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-d59eafad.md#turn-3)
+- **Type:** agent mistake
+- **Decided by:** agent's proposal, accepted by the developer
+- **Developer's words:** "yes, fix the hooks"
+- **What was wrong:** the hooks called a script that does not exist on `main` and exited with code 2 there; see D13
+- **Result:** each hook now checks that the script exists first. Nothing is tracked while `main` is checked out, apart from what the transcripts hold.
+- **Checked by:** a new regression test fails on the old script and passes on the new one; all 8 tests pass. The installed command was also run with a missing script path and exits with 0. Not tried in a live session on `main`.
