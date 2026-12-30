@@ -1,6 +1,6 @@
 # Proposal: split the service into a Linux host and a Windows host
 
-**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done; task 6 steps 1 and 2 done, the first run on GitHub is open.
+**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done; task 6: `build-and-publish` passed on GitHub, the pull request workflow has not run yet.
 
 This document is enough to do the work in a fresh session. It holds the decision, the rules, the exact code and an ordered task list. The code in it was built and tested in a scratch copy before it was written down; see [Evidence](#9-evidence).
 
@@ -723,7 +723,7 @@ Actions are pinned to a commit. The latest releases on 2026-12-30:
 2. Update the documents:
    - `app/README.md`: a "Pipeline" section with 6.4, 6.5, the two action and requirement tables, and the note about `main`.
    - `README.md`: remove "the optional bonus" from "Not done" and describe the pipeline in one or two sentences.
-   - `RUNBOOK.md`: how to pull and run `ghcr.io/<owner>/jtl-demo:<SHA>`, and how to roll back by running an earlier SHA. A new package is private at first, so pulling needs `docker login ghcr.io` or a change to its visibility.
+   - `RUNBOOK.md`: how to pull and run `ghcr.io/<owner>/jtl-demo:<SHA>`, and how to roll back by running an earlier SHA. The package is public, so pulling needs no sign-in.
 3. Ask the developer before pushing. The push starts `build-and-publish` and creates a package on GitHub.
 4. Open a pull request to start the other workflow. Ask first.
 5. Check on GitHub:
@@ -786,4 +786,12 @@ The commands of task 6 were run on 2026-12-30 in a scratch copy, in the .NET SDK
 | Trivy step | Runs against the local registry and writes the summary: 13 high, 0 critical |
 | `actionlint` 1.7.12 | Only the `queue` finding described in task 6.6 |
 
-**Not checked:** the workflows on GitHub itself, which includes caching, the artifact transfer between jobs, the test report action, `ghcr.io` login and permissions, and the queue; the machine-wide registry migration, IIS or Windows service hosting, Kubernetes, HTTPS and firewall rules, and two separate machines.
+The first run of `build-and-publish` on GitHub, on 2026-12-30 for commit `758dc0b` ([run](https://github.com/lamvoba/take-home-tasks/actions/runs/52733974709)):
+
+| Check | Result |
+| --- | --- |
+| Jobs | All five passed, in about a minute and a half |
+| Package | One tag, the full commit SHA |
+| Published image | Healthy after about 32 s; end-to-end 7 of 7 applicable |
+
+**Not checked:** the pull request workflow on GitHub, a run that restores the caches, and the queue; the machine-wide registry migration, IIS or Windows service hosting, Kubernetes, HTTPS and firewall rules, and two separate machines.
