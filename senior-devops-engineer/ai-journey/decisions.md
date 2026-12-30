@@ -260,4 +260,14 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Developer's words:** "commit and push it to another branch. then i will create pull request to feature/linux-container"
 - **Why:** not stated
 - **Consequence:** the pull request starts the `pull-request` workflow for the first time, and only merging it publishes a new image
-- **Checked by:** not checked yet; the pull request comes next
+- **Checked by:** pull request 1; all three jobs passed
+
+## D27: The coverage does include the host process
+
+- **Date and turn:** 2026-12-30, [turn 7](log/sessions/2026-12-30-7b12c786.md#turn-7)
+- **Type:** agent mistake
+- **Decided by:** agent, not confirmed
+- **What was wrong:** the agent documented about 24% coverage for the shared library as a limit of the collector, after measuring only in a local container. The summary from GitHub, which the developer shared, shows 97.3%.
+- **Why:** the collector needs the system library `libxml2` to record other processes. The local container doesn't have it, and the collector gives no error.
+- **Result:** the limit in `app/README.md` and the proposal is corrected
+- **Checked by:** the same tests in the same container, without and with `libxml2`: the Linux host only appears in the report with it
