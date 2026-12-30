@@ -1,0 +1,5 @@
+apiVersion: v2
+name: jtl-demo
+description: The Linux part of the JtlDemo REST service
+type: application
+version: 0.1.0

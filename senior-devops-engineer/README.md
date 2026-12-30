@@ -21,4 +21,6 @@ The service now runs in a Linux container with `Items`, `Customers` and `Stats`.
 
 **Pipeline.** As the bonus, GitHub Actions checks every pull request and publishes an image to `ghcr.io` for every push to this feature branch, tagged with the commit. Publishing from the branch is only for testing; the real setup would track `main`. The [reasons and limits](./app/README.md#pipeline) are listed with the code.
 
-**Not done:** a deployed router, a Kubernetes setup, and a CI job on Windows.
+**Helm chart.** Added after the pipeline, which is the chosen bonus. The [chart](./helm/jtl-demo/README.md) runs two replicas behind an existing Gateway and routes only the Linux endpoints. It has been validated but not installed, because there was no cluster.
+
+**Not done:** a deployed router, a test of the chart on a cluster, and a CI job on Windows.

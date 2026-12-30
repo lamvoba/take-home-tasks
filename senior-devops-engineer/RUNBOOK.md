@@ -82,6 +82,47 @@ Set `TAG` to the previous tag, for example `TAG=1a2b3c4`. Then repeat the `docke
 
 **On the first release** there is no previous image. Send all traffic to the Windows host instead, which serves every endpoint; see [Routing](#routing).
 
+## Deploy to Kubernetes
+
+**Not run on a cluster yet.** You need Helm and a cluster with a Gateway; see the [chart](./helm/jtl-demo/README.md#before-installing) for the requirements and all values.
+
+Set the connection string as in [Run it](#run-it). Then set the image and the Gateway. The commit must have a published image:
+
+```sh
+TAG=$(git rev-parse HEAD)
+GATEWAY=my-gateway
+GATEWAY_NAMESPACE=my-gateway-namespace
+```
+
+Install or update:
+
+```sh
+helm upgrade --install jtl-demo ../helm/jtl-demo -n jtl-demo --create-namespace \
+  --set image.tag=$TAG --set gateway.name=$GATEWAY --set gateway.namespace=$GATEWAY_NAMESPACE \
+  --set-file connectionString=<(printf %s "$ConnectionStrings__Wawi")
+```
+
+`--set-file` keeps the connection string out of the command history and accepts commas, which `--set` doesn't.
+
+Verify:
+
+```sh
+kubectl -n jtl-demo rollout status deployment/jtl-demo
+kubectl -n jtl-demo describe httproute jtl-demo
+kubectl -n jtl-demo port-forward service/jtl-demo 8080:80
+```
+
+The route should show `Accepted` and `ResolvedRefs` as `True`. While the port forward runs, use the `curl` commands from [Verify](#verify) in a second shell. Then call `/healthz` through the address of the Gateway.
+
+Roll back to the previous release, or to a revision from the list:
+
+```sh
+helm -n jtl-demo history jtl-demo
+helm -n jtl-demo rollback jtl-demo
+```
+
+This also brings back the previous connection string.
+
 ## Windows host
 
 It serves all five modules. It needs the .NET SDK 8.0.428 or a later 8.0.4xx patch to build. In PowerShell:
@@ -169,4 +210,5 @@ On 2026-12-30, on one machine with Docker in WSL and Windows 11:
 | Routing | The nginx example was run in front of the real container and the real Windows host, on one machine, so the Windows port was changed to 8081. The end-to-end tests pass through it, also with all traffic sent to Windows. With either host stopped, clients see what the table says; the 502 for a refused Windows connection was only seen on the [prototype](./solutions/approach-1-two-hosts.md#evidence). |
 | Run a published image | Image `758dc0b` pulled without signing in and started with the documented options, on port 8097. It became healthy, and the 7 end-to-end tests that apply to Linux pass. |
 | Roll back to an earlier published image | **Not run.** Only one image has been published so far. |
+| Deploy to Kubernetes | **Not run.** There was no cluster; the chart was only [rendered and validated](./helm/jtl-demo/README.md#what-was-checked). |
 | Firewall, HTTPS, separate machines | Not tested |
