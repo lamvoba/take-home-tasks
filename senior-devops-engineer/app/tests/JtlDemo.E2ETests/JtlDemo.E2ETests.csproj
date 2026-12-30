@@ -18,9 +18,14 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <HostProject>JtlDemo.Rest.Host.Linux</HostProject>
+    <HostProject Condition="$([MSBuild]::IsOSPlatform('Windows'))">JtlDemo.Rest.Host</HostProject>
+  </PropertyGroup>
+
   <!-- Builds the host first and records where its DLL is, without referencing it. -->
   <ItemGroup>
-    <ProjectReference Include="../../src/JtlDemo.Rest.Host/JtlDemo.Rest.Host.csproj"
+    <ProjectReference Include="../../src/$(HostProject)/$(HostProject).csproj"
                       ReferenceOutputAssembly="false"
                       SkipGetTargetFrameworkProperties="true"
                       OutputItemType="E2EHostAssembly" />

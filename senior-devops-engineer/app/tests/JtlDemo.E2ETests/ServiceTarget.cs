@@ -78,6 +78,7 @@ public sealed class ServiceTarget : IAsyncLifetime
             UseShellExecute = false,
         };
         start.Environment["ASPNETCORE_URLS"] = url;
+        start.Environment.TryAdd("ConnectionStrings__Wawi", "Server=e2e");
 
         var process = new Process { StartInfo = start };
         process.OutputDataReceived += (_, e) => Capture(e.Data);

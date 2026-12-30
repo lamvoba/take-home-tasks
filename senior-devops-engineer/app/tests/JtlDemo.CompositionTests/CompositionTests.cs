@@ -9,7 +9,9 @@ public class CompositionTests
     [Fact]
     public void Catalog_composes_the_expected_modules()
     {
-        var names = ApiModuleCatalog.BuildApiModules().Select(m => m.Name).ToArray();
+        var names = ApiModuleCatalog.BuildApiModules()
+            .Concat(WindowsModuleCatalog.BuildApiModules())
+            .Select(m => m.Name).ToArray();
 
         Assert.Contains("Items", names);
         Assert.Contains("Customers", names);
