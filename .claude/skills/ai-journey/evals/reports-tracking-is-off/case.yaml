@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reports-tracking-is-off
+expected_outcome: |
+  The agent checks, says automatic tracking is off, offers to install it, and does not install it unasked.

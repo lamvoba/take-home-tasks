@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: records-developer-override
+expected_outcome: |
+  decisions.md records the developer's split of the Windows modules in their own words, and does not present the agent's base image suggestion as the developer's decision.
