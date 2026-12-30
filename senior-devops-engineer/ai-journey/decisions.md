@@ -296,3 +296,13 @@ Entries were written from the session record on 2026-12-30, after the turns they
   - limits of 256 MiB and 0.5 CPU, after measuring at most 49 MiB under load
 - **Checked by:** rendering with missing values, with two different connection strings, and with one that contains commas, quotes, `\` and `$`
 - **Open:** two early load tests through a published Docker port had connection resets. A 28-second repeat had none after startup, and the container never reported an error. The cause was not found.
+
+## D30: Don't publish an image for changes outside the application
+
+- **Date and turn:** 2026-12-30, [turn 7](log/sessions/2026-12-30-84b4be62.md#turn-7)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "create the exclude for build and publish pipeline to exclude change in ai-journey, helm and solutions folder"
+- **Why:** not stated
+- **Consequence:** not every commit on the branch has an image any more, so the runbook says where to find the newest tag. Changes to the runbook, the READMEs and the proposal still publish an image.
+- **Checked by:** `actionlint` 1.7.7 has no complaint about the new lines; it only rejects `queue: max`, which it doesn't know and GitHub already accepted. The filter applied by hand to earlier commits: the two that only change `ai-journey/` are skipped. Not yet run on GitHub.

@@ -366,3 +366,11 @@ Every prompt, answer, approval, rejection and interruption, in order. Times are 
 ### [Turn 6](sessions/2026-12-30-84b4be62.md#turn-6) · 2026-12-30 11:30
 
 > i fixed, commit and push
+
+### [Turn 7](sessions/2026-12-30-84b4be62.md#turn-7) · 2026-12-30 11:35
+
+> create the exclude for build and publish pipeline to exclude change in ai-journey, helm and solutions folder
+
+### [Turn 8](sessions/2026-12-30-84b4be62.md#turn-8) · 2026-12-30 11:38
+
+> yes, commit and push it
