@@ -37,13 +37,14 @@ The port is only open on this machine. If a router on another machine needs it, 
 
 ## Run a published image
 
-The pipeline publishes one image per commit, tagged with the full commit SHA. There is no `latest`. A new package is private at first, so sign in with a GitHub token that has the `read:packages` scope:
+The pipeline publishes one image per commit, tagged with the full commit SHA. There is no `latest`. The package is public, so no sign-in is needed:
 
 ```sh
-docker login ghcr.io -u lamvoba
 IMAGE=ghcr.io/lamvoba/jtl-demo:$(git rev-parse HEAD)
 docker pull $IMAGE
 ```
+
+If the package is made private, first run `docker login ghcr.io` with a GitHub token that has the `read:packages` scope.
 
 Then use the `docker run` command from [Run it](#run-it) with `$IMAGE` instead of `jtl-demo:$TAG`.
 
@@ -166,5 +167,6 @@ On 2026-12-30, on one machine with Docker in WSL and Windows 11:
 | Windows host | Run as written; the calls to it came from a script. It starts, answers, and stops with a clear error if the setting is missing. |
 | Moving a Windows install | **Not run machine-wide.** The registry value was read and set for one test process only, and the new host started with it. The restart of a service or IIS was not tested. |
 | Routing | The nginx example was run in front of the real container and the real Windows host, on one machine, so the Windows port was changed to 8081. The end-to-end tests pass through it, also with all traffic sent to Windows. With either host stopped, clients see what the table says; the 502 for a refused Windows connection was only seen on the [prototype](./solutions/approach-1-two-hosts.md#evidence). |
-| Run a published image, and roll back to one | **Not run.** Nothing has been published yet. |
+| Run a published image | Image `758dc0b` pulled without signing in and started with the documented options, on port 8097. It became healthy, and the 7 end-to-end tests that apply to Linux pass. |
+| Roll back to an earlier published image | **Not run.** Only one image has been published so far. |
 | Firewall, HTTPS, separate machines | Not tested |

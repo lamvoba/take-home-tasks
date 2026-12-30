@@ -242,3 +242,32 @@ Entries were written from the session record on 2026-12-30, after the turns they
   - actions pinned to commits, and Trivy run as a container image pinned by digest, after the attack on Trivy's own actions in March 2026
 - **Checked by:** a package with a known vulnerability failed the build without `NuGetAudit=false` and passed with it. `queue: max` was only checked in GitHub's documentation. SDK 11 also builds the solution, so `global.json` is for consistency and doesn't fix an error.
 - **Result:** the two workflows, `global.json`, and the pipeline parts of `README.md`, `app/README.md` and `RUNBOOK.md` were written after this approval. The developer then asked for two commits and the push that starts the pipeline ([turn 4](log/sessions/2026-12-30-7b12c786.md#turn-4)).
+
+## D25: The published package is public, not private
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-7b12c786.md#turn-5)
+- **Type:** agent mistake
+- **Decided by:** agent, not confirmed
+- **What was wrong:** the agent wrote in the runbook that a new package is private at first and needs a sign-in
+- **Result:** the runbook now pulls without signing in, and says what to do if the package is made private
+- **Checked by:** the first published image was pulled without credentials, became healthy, and passed the 7 end-to-end tests that apply to Linux
+
+## D26: Bring follow-up changes in through a pull request
+
+- **Date and turn:** 2026-12-30, [turn 6](log/sessions/2026-12-30-7b12c786.md#turn-6)
+- **Type:** override
+- **Decided by:** developer, instead of the agent's proposal to push straight to `feature/linux-container`
+- **Developer's words:** "commit and push it to another branch. then i will create pull request to feature/linux-container"
+- **Why:** not stated
+- **Consequence:** the pull request starts the `pull-request` workflow for the first time, and only merging it publishes a new image
+- **Checked by:** pull request 1; all three jobs passed
+
+## D27: The coverage does include the host process
+
+- **Date and turn:** 2026-12-30, [turn 7](log/sessions/2026-12-30-7b12c786.md#turn-7)
+- **Type:** agent mistake
+- **Decided by:** agent, not confirmed
+- **What was wrong:** the agent documented about 24% coverage for the shared library as a limit of the collector, after measuring only in a local container. The summary from GitHub, which the developer shared, shows 97.3%.
+- **Why:** the collector needs the system library `libxml2` to record other processes. The local container doesn't have it, and the collector gives no error.
+- **Result:** the limit in `app/README.md` and the proposal is corrected
+- **Checked by:** the same tests in the same container, without and with `libxml2`: the Linux host only appears in the report with it

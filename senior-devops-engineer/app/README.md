@@ -133,7 +133,7 @@ Actions are pinned to a commit. The latest releases on 2026-12-30:
 
 - **Windows modules are compiled but not run.** Both workflows run on Linux, so the three Windows end-to-end tests are skipped. Run them on Windows by hand, or add a Windows job later.
 - **The published image is not started by the pipeline.** `verify` tests the Linux host directly, not the container.
-- **Coverage looks low, about 24% for `JtlDemo.Rest.Server`.** The end-to-end tests call the host in a separate process, which the collector doesn't record.
+- **Coverage misses the Windows modules.** The first run showed 97.3% for `JtlDemo.Rest.Server` and 100% for the Linux host, but only 25% for `JtlDemo.Modules.Windows`, because its tests are skipped on Linux. To measure coverage locally on Linux, install `libxml2`: without it, the collector silently leaves out the host that the end-to-end tests start.
 - **The image scan reports 13 high findings today.** All are in Alpine packages of the pinned .NET 8 base image. They don't block the run.
 
 ## Design notes
