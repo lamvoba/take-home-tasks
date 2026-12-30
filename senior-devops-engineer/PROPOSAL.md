@@ -1,6 +1,6 @@
 # Proposal: split the service into a Linux host and a Windows host
 
-**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done; task 6: `build-and-publish` passed on GitHub, the pull request workflow has not run yet.
+**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done; task 6: both workflows passed on GitHub; the queue and the cancelling of outdated runs are not tested yet.
 
 This document is enough to do the work in a fresh session. It holds the decision, the rules, the exact code and an ordered task list. The code in it was built and tested in a scratch copy before it was written down; see [Evidence](#9-evidence).
 
@@ -714,7 +714,7 @@ Actions are pinned to a commit. The latest releases on 2026-12-30:
 
 - **Windows modules are compiled but not run.** Both workflows run on Linux, so the three Windows end-to-end tests are skipped. Run them on Windows by hand, or add a Windows job later.
 - **The published image is not started by the pipeline.** `verify` tests the Linux host directly, not the container.
-- **Coverage looks low, about 24% for `JtlDemo.Rest.Server`.** The end-to-end tests call the host in a separate process, which the collector doesn't record.
+- **Coverage misses the Windows modules.** The first run showed 97.3% for `JtlDemo.Rest.Server` and 100% for the Linux host, but only 25% for `JtlDemo.Modules.Windows`, because its tests are skipped on Linux. To measure coverage locally on Linux, install `libxml2`: without it, the collector silently leaves out the host that the end-to-end tests start.
 - **The image scan reports 13 high findings today.** All are in Alpine packages of the pinned .NET 8 base image. They don't block the run.
 
 #### 6.6 Steps
@@ -794,4 +794,13 @@ The first run of `build-and-publish` on GitHub, on 2026-12-30 for commit `758dc0
 | Package | One tag, the full commit SHA |
 | Published image | Healthy after about 32 s; end-to-end 7 of 7 applicable |
 
-**Not checked:** the pull request workflow on GitHub, a run that restores the caches, and the queue; the machine-wide registry migration, IIS or Windows service hosting, Kubernetes, HTTPS and firewall rules, and two separate machines.
+The first run of `pull-request`, on 2026-12-30 for commit `d25e48b` ([run](https://github.com/lamvoba/take-home-tasks/actions/runs/52735786848)):
+
+| Check | Result |
+| --- | --- |
+| Jobs | All three passed, in about 35 s |
+| Test summary | 9 passed, 3 skipped (Windows only) |
+| Coverage summary | 69.8% of lines in total |
+| NuGet cache | The cache saved by `build-and-publish` was read; no second one was created |
+
+**Not checked:** a run that reuses the Docker cache, the queue, and the cancelling of an outdated pull request run; the machine-wide registry migration, IIS or Windows service hosting, Kubernetes, HTTPS and firewall rules, and two separate machines.
