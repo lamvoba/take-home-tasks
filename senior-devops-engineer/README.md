@@ -19,4 +19,6 @@ The service now runs in a Linux container with `Items`, `Customers` and `Stats`.
 - **Hosting:** AKS or Container Apps for Linux, a Windows VM for the rest, and one gateway in front with HTTPS and login.
 - **Observability:** OpenTelemetry to Azure Monitor; see the [reflection](./REFLECTION.md).
 
-**Not done:** the optional bonus and a deployed router.
+**Pipeline.** As the bonus, GitHub Actions checks every pull request and publishes an image to `ghcr.io` for every push to this feature branch, tagged with the commit. Publishing from the branch is only for testing; the real setup would track `main`. The [reasons and limits](./app/README.md#pipeline) are listed with the code.
+
+**Not done:** a deployed router, a Kubernetes setup, and a CI job on Windows.

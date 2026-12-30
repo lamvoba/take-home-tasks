@@ -45,7 +45,7 @@ Event Log by default.
 
 ## Build and test
 
-Requires the .NET 8 SDK.
+Requires the .NET 8 SDK, version 8.0.428 or a later 8.0.4xx patch, as set in `global.json`.
 
 ```sh
 dotnet build
@@ -81,6 +81,60 @@ E2E_BASE_URL=http://localhost:8080 dotnet test tests/JtlDemo.E2ETests
 
 With `E2E_BASE_URL` the target is assumed to be Linux; set `E2E_TARGET=windows` if it is
 not. The printer list is then only checked for its shape.
+
+## Pipeline
+
+Two GitHub Actions workflows in `.github/workflows/`, at the repository root:
+
+| | Pull request | Build and publish |
+| --- | --- | --- |
+| File | `.github/workflows/pull-request.yml` | `.github/workflows/build-and-publish.yml` |
+| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container` |
+| Must pass | `build-and-test`, `format-check` | `verify`, `docker-build`, then `docker-push` |
+| Never blocks | `security-scan`, coverage | `security-scan`, `image-scan` |
+| New run while one is active | Cancels the old run | Waits; nothing is cancelled |
+| Permissions | `contents: read` | `contents: read`; `docker-push` adds `packages: write`; `image-scan` has only `packages: read` |
+| Result | Test and coverage summary | `ghcr.io/<owner>/jtl-demo:<full commit SHA>`, no `latest` |
+
+**The branch is for testing only.** The real setup publishes from `main`: replace
+`feature/linux-container` with `main` in `build-and-publish.yml` when the work is merged.
+
+### Why it is written this way
+
+| Choice | Reason |
+| --- | --- |
+| `queue: max` | By default only one run can wait: a third push cancels the waiting one, so that commit never gets an image. With `queue: max`, up to 100 runs wait in order. See [GitHub's reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax). |
+| `NuGetAudit=false` in `build-and-test` | Restore also reports known vulnerabilities, as warnings. With warnings as errors, a newly published advisory would fail the required build. `security-scan` reports them instead. |
+| A `grep` in the pull request's `security-scan` | `dotnet list package --vulnerable` exits with 0 even when it finds something, so `continue-on-error` alone would show no warning. |
+| `--include-transitive` | Also checks packages that our packages bring in. |
+| `continue-on-error` on the whole scan job | A failed download or NuGet outage can't fail the run either. |
+| Cache key from the `.csproj` files | The setup action expects a NuGet lock file, which this repository doesn't have. All package versions are fixed in the project files. |
+| `Code Coverage` collector | It comes with `Microsoft.NET.Test.Sdk`, so no package is added. |
+| `-m` | Builds projects in parallel. This is already the default of `dotnet build`; the flag makes it visible. |
+| `docker-push` tags the image | The archive holds `jtl-demo:<SHA>`; only this job adds the registry name. |
+| Trivy as a container image | One step without another third-party action. The digest protects against a moved tag, which [happened to Trivy's own actions](https://github.com/advisories/GHSA-69fq-xp46-6x23) in March 2026. |
+| `ubuntu-24.04` | A fixed version; `ubuntu-latest` already points to 26.04. |
+
+Actions are pinned to a commit. The latest releases on 2026-12-30:
+
+| Action | Version |
+| --- | --- |
+| `actions/checkout` | v7.0.1 |
+| `actions/setup-dotnet` | v6.1.0 |
+| `actions/upload-artifact` | v7.0.2 |
+| `actions/download-artifact` | v8.0.2 |
+| `docker/setup-buildx-action` | v4.4.1 |
+| `docker/build-push-action` | v7.4.0 |
+| `docker/login-action` | v4.8.0 |
+| `dorny/test-reporter` | v3.3.3 |
+| `danielpalme/ReportGenerator-GitHub-Action` | 5.6.5 |
+
+### Known limits
+
+- **Windows modules are compiled but not run.** Both workflows run on Linux, so the three Windows end-to-end tests are skipped. Run them on Windows by hand, or add a Windows job later.
+- **The published image is not started by the pipeline.** `verify` tests the Linux host directly, not the container.
+- **Coverage looks low, about 24% for `JtlDemo.Rest.Server`.** The end-to-end tests call the host in a separate process, which the collector doesn't record.
+- **The image scan reports 13 high findings today.** All are in Alpine packages of the pinned .NET 8 base image. They don't block the run.
 
 ## Design notes
 

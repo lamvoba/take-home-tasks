@@ -1,0 +1,74 @@
+name: pull-request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: senior-devops-engineer/app
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore -p:NuGetAudit=false
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - id: test
+        run: dotnet test -c Release --no-build --logger trx --collect "Code Coverage;Format=cobertura" --results-directory results
+      - uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        with:
+          name: Tests
+          path: senior-devops-engineer/app/results/*.trx
+          reporter: dotnet-trx
+      - uses: danielpalme/ReportGenerator-GitHub-Action@88efc4cb9f41da9b7607cac7859e842453cf97ff
+        continue-on-error: true
+        with:
+          reports: senior-devops-engineer/app/results/*/*.cobertura.xml
+          targetdir: senior-devops-engineer/app/coverage
+          reporttypes: MarkdownSummaryGithub
+          assemblyfilters: +JtlDemo.*;-JtlDemo.*Tests
+      - run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
+
+  format-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet format --verify-no-changes
+
+  security-scan:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore
+      - run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q 'has the following vulnerable packages' vulnerable.txt; then
+            echo '::warning title=Vulnerable NuGet packages::See the security-scan log.'
+          fi

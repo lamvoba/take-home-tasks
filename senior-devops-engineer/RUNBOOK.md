@@ -35,6 +35,18 @@ docker run -d --name jtl-demo --read-only --cap-drop ALL --security-opt no-new-p
 
 The port is only open on this machine. If a router on another machine needs it, publish it on a private address; the API has no login.
 
+## Run a published image
+
+The pipeline publishes one image per commit, tagged with the full commit SHA. There is no `latest`. A new package is private at first, so sign in with a GitHub token that has the `read:packages` scope:
+
+```sh
+docker login ghcr.io -u lamvoba
+IMAGE=ghcr.io/lamvoba/jtl-demo:$(git rev-parse HEAD)
+docker pull $IMAGE
+```
+
+Then use the `docker run` command from [Run it](#run-it) with `$IMAGE` instead of `jtl-demo:$TAG`.
+
 ## Verify
 
 ```sh
@@ -65,11 +77,13 @@ docker rm jtl-demo
 
 Set `TAG` to the previous tag, for example `TAG=1a2b3c4`. Then repeat the `docker run` command from [Run it](#run-it) and [verify](#verify). The service is down between the stop and the new start.
 
+**With a published image,** set `IMAGE` to the full SHA of an earlier commit instead, pull it, and start it the same way. The tags are on the package page on GitHub.
+
 **On the first release** there is no previous image. Send all traffic to the Windows host instead, which serves every endpoint; see [Routing](#routing).
 
 ## Windows host
 
-It serves all five modules. It needs the .NET 8 SDK to build. In PowerShell:
+It serves all five modules. It needs the .NET SDK 8.0.428 or a later 8.0.4xx patch to build. In PowerShell:
 
 ```powershell
 dotnet publish src\JtlDemo.Rest.Host -c Release
@@ -152,4 +166,5 @@ On 2026-12-30, on one machine with Docker in WSL and Windows 11:
 | Windows host | Run as written; the calls to it came from a script. It starts, answers, and stops with a clear error if the setting is missing. |
 | Moving a Windows install | **Not run machine-wide.** The registry value was read and set for one test process only, and the new host started with it. The restart of a service or IIS was not tested. |
 | Routing | The nginx example was run in front of the real container and the real Windows host, on one machine, so the Windows port was changed to 8081. The end-to-end tests pass through it, also with all traffic sent to Windows. With either host stopped, clients see what the table says; the 502 for a refused Windows connection was only seen on the [prototype](./solutions/approach-1-two-hosts.md#evidence). |
+| Run a published image, and roll back to one | **Not run.** Nothing has been published yet. |
 | Firewall, HTTPS, separate machines | Not tested |

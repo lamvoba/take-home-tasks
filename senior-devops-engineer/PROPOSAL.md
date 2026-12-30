@@ -1,6 +1,6 @@
 # Proposal: split the service into a Linux host and a Windows host
 
-**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done.
+**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done; task 6 steps 1 and 2 done, the first run on GitHub is open.
 
 This document is enough to do the work in a fresh session. It holds the decision, the rules, the exact code and an ordered task list. The code in it was built and tested in a scratch copy before it was written down; see [Evidence](#9-evidence).
 
@@ -110,13 +110,13 @@ Ask the developer before the task that needs the answer. None of them blocks tas
 
 | # | Question | Suggestion | Needed for |
 | --- | --- | --- | --- |
-| 1 | Which bonus, if any: GitHub Actions or a Helm chart? The brief allows one. | GitHub Actions: a Windows job can prove the Windows build on every change | Task 6 |
+| 1 | Which bonus, if any: GitHub Actions or a Helm chart? The brief allows one. | **Decided: GitHub Actions** (developer, 2026-12-30), with the requirements in task 6 | Task 6 |
 | 2 | Stay on .NET 8? Its support ended on 2026-11-10, so the pinned image gets no more security fixes. | **Decided: stay** (developer, 2026-12-30). The move to .NET 10 is named as the first production step. | Task 5 |
 | 3 | The developer's own view on where AI helped, was wrong, or was overridden | Must come from the developer | Task 7 |
 
 ## 6. Task list
 
-Do the tasks in order. Only task 6 is optional.
+Do the tasks in order. Task 6 is the bonus.
 
 | Task | Result | Depends on |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ Do the tasks in order. Only task 6 is optional.
 | [3. Test both systems](#task-3-test-on-linux-and-windows) | Linux and Windows results | 2 |
 | [4. Build the container](#task-4-build-and-check-the-container) | Image that passes the checks | 3 |
 | [5. Write the documents](#task-5-write-the-documents) | README, runbook, reflection | 4 |
-| [6. Bonus](#task-6-bonus-github-actions-optional) | Workflow | 4 and open decision 1 |
+| [6. Bonus](#task-6-bonus-github-actions) | Two workflows: pull request checks, and build and publish | 5 |
 | [7. Finish](#task-7-ai-journey-and-final-review) | AI journey and final review | 5, 6 |
 
 Unless stated otherwise, run commands from `senior-devops-engineer/app`.
@@ -449,24 +449,292 @@ docker run --rm --network host -e E2E_BASE_URL=http://127.0.0.1:8080 -v "$PWD:/s
 
 **Done when** every command in the runbook has been run as written, or is marked as not run.
 
-### Task 6: Bonus, GitHub Actions (optional)
+### Task 6: Bonus, GitHub Actions
 
-Start only after open decision 1. Pushing and publishing are visible to others, so ask first.
+The developer chose this bonus and set its requirements on 2026-12-30. They replace the earlier draft of this task, which had a Windows job, a path filter and publishing from a version tag.
 
-One workflow in `.github/workflows/`, at the repository root:
+**Requirements**
 
-| Job | Steps |
+| | Pull request | Build and publish |
+| --- | --- | --- |
+| File | `.github/workflows/pull-request.yml` | `.github/workflows/build-and-publish.yml` |
+| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container` |
+| Must pass | `build-and-test`, `format-check` | `verify`, `docker-build`, then `docker-push` |
+| Never blocks | `security-scan`, coverage | `security-scan`, `image-scan` |
+| New run while one is active | Cancels the old run | Waits; nothing is cancelled |
+| Permissions | `contents: read` | `contents: read`; `docker-push` adds `packages: write`; `image-scan` has only `packages: read` |
+| Result | Test and coverage summary | `ghcr.io/<owner>/jtl-demo:<full commit SHA>`, no `latest` |
+
+**The branch is for testing only.** The real setup publishes from `main`: replace `feature/linux-container` with `main` in `build-and-publish.yml` when the work is merged. Say this in `app/README.md` too, because the YAML has no comments.
+
+#### 6.1 Pin the SDK: `app/global.json`
+
+GitHub's runners have several SDKs installed, up to .NET 11, and `dotnet` uses the newest unless a `global.json` says otherwise. This file selects the SDK that the `Dockerfile` also uses. It isn't copied into the image.
+
+```json
+{
+  "sdk": {
+    "version": "8.0.428"
+  }
+}
+```
+
+#### 6.2 Pull request: `.github/workflows/pull-request.yml`
+
+```yaml
+name: pull-request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: senior-devops-engineer/app
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore -p:NuGetAudit=false
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - id: test
+        run: dotnet test -c Release --no-build --logger trx --collect "Code Coverage;Format=cobertura" --results-directory results
+      - uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        with:
+          name: Tests
+          path: senior-devops-engineer/app/results/*.trx
+          reporter: dotnet-trx
+      - uses: danielpalme/ReportGenerator-GitHub-Action@88efc4cb9f41da9b7607cac7859e842453cf97ff
+        continue-on-error: true
+        with:
+          reports: senior-devops-engineer/app/results/*/*.cobertura.xml
+          targetdir: senior-devops-engineer/app/coverage
+          reporttypes: MarkdownSummaryGithub
+          assemblyfilters: +JtlDemo.*;-JtlDemo.*Tests
+      - run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
+
+  format-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet format --verify-no-changes
+
+  security-scan:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore
+      - run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q 'has the following vulnerable packages' vulnerable.txt; then
+            echo '::warning title=Vulnerable NuGet packages::See the security-scan log.'
+          fi
+```
+
+#### 6.3 Build and publish: `.github/workflows/build-and-publish.yml`
+
+```yaml
+name: build-and-publish
+
+on:
+  push:
+    branches:
+      - feature/linux-container
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-and-publish-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: senior-devops-engineer/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore -m
+      - run: dotnet test -c Release --no-build
+
+  docker-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: senior-devops-engineer/app
+          tags: jtl-demo:${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  security-scan:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+        working-directory: senior-devops-engineer/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: senior-devops-engineer/app/global.json
+          cache: true
+          cache-dependency-path: senior-devops-engineer/app/**/*.csproj
+      - run: dotnet restore
+      - run: |
+          {
+            echo '## NuGet vulnerabilities'
+            echo '```'
+            dotnet list package --vulnerable --include-transitive
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  docker-push:
+    needs: [verify, docker-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/jtl-demo:${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          docker tag "jtl-demo:$GITHUB_SHA" "$IMAGE"
+          docker push "$IMAGE"
+
+  image-scan:
+    needs: docker-push
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      packages: read
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/jtl-demo:${{ github.sha }}
+      TRIVY_USERNAME: ${{ github.actor }}
+      TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: |
+          {
+            echo '## Image vulnerabilities'
+            echo '```'
+            docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --quiet --severity HIGH,CRITICAL "$IMAGE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+```
+
+#### 6.4 Why it is written this way
+
+Move this table to a "Pipeline" section in `app/README.md`.
+
+| Choice | Reason |
 | --- | --- |
-| `linux` | Run both test projects with SDK 8.0.428; build the image; start it; run the end-to-end tests against it |
-| `windows` | `dotnet test JtlDemo.sln` on a Windows runner, to prove that the Windows build still works |
-| `publish` | Only for a version tag such as `v1.0.0`, and only after both jobs pass: push to `ghcr.io`, tagged with the version and the commit |
+| `queue: max` | By default only one run can wait: a third push cancels the waiting one, so that commit never gets an image. With `queue: max`, up to 100 runs wait in order. See [GitHub's reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax). |
+| `NuGetAudit=false` in `build-and-test` | Restore also reports known vulnerabilities, as warnings. With warnings as errors, a newly published advisory would fail the required build. `security-scan` reports them instead. |
+| A `grep` in the pull request's `security-scan` | `dotnet list package --vulnerable` exits with 0 even when it finds something, so `continue-on-error` alone would show no warning. |
+| `--include-transitive` | Also checks packages that our packages bring in. |
+| `continue-on-error` on the whole scan job | A failed download or NuGet outage can't fail the run either. |
+| Cache key from the `.csproj` files | The setup action expects a NuGet lock file, which this repository doesn't have. All package versions are fixed in the project files. |
+| `Code Coverage` collector | It comes with `Microsoft.NET.Test.Sdk`, so no package is added. |
+| `-m` | Builds projects in parallel. This is already the default of `dotnet build`; the flag makes it visible. |
+| `docker-push` tags the image | The archive holds `jtl-demo:<SHA>`; only this job adds the registry name. |
+| Trivy as a container image | One step without another third-party action. The digest protects against a moved tag, which [happened to Trivy's own actions](https://github.com/advisories/GHSA-69fq-xp46-6x23) in March 2026. |
+| `ubuntu-24.04` | A fixed version; `ubuntu-latest` already points to 26.04. |
 
-- Publish from a tag, not from `main`: `main` stays the original.
-- Run only when `senior-devops-engineer/app/**` or the workflow changes.
-- Give the workflow read-only permissions, and only `publish` the right to write packages. Use the built-in `GITHUB_TOKEN`; no stored secret is needed.
-- Pin each action to a commit. No comments in the YAML; list the matching versions in `README.md`.
+Actions are pinned to a commit. The latest releases on 2026-12-30:
 
-**Done when** a run on the feature branch passes both test jobs. None of this has been tried yet.
+| Action | Version |
+| --- | --- |
+| `actions/checkout` | v7.0.1 |
+| `actions/setup-dotnet` | v6.1.0 |
+| `actions/upload-artifact` | v7.0.2 |
+| `actions/download-artifact` | v8.0.2 |
+| `docker/setup-buildx-action` | v4.4.1 |
+| `docker/build-push-action` | v7.4.0 |
+| `docker/login-action` | v4.8.0 |
+| `dorny/test-reporter` | v3.3.3 |
+| `danielpalme/ReportGenerator-GitHub-Action` | 5.6.5 |
+
+#### 6.5 Known limits
+
+- **Windows modules are compiled but not run.** Both workflows run on Linux, so the three Windows end-to-end tests are skipped. Run them on Windows by hand, or add a Windows job later.
+- **The published image is not started by the pipeline.** `verify` tests the Linux host directly, not the container.
+- **Coverage looks low, about 24% for `JtlDemo.Rest.Server`.** The end-to-end tests call the host in a separate process, which the collector doesn't record.
+- **The image scan reports 13 high findings today.** All are in Alpine packages of the pinned .NET 8 base image. They don't block the run.
+
+#### 6.6 Steps
+
+1. Create the three files above, exactly as shown.
+2. Update the documents:
+   - `app/README.md`: a "Pipeline" section with 6.4, 6.5, the two action and requirement tables, and the note about `main`.
+   - `README.md`: remove "the optional bonus" from "Not done" and describe the pipeline in one or two sentences.
+   - `RUNBOOK.md`: how to pull and run `ghcr.io/<owner>/jtl-demo:<SHA>`, and how to roll back by running an earlier SHA. A new package is private at first, so pulling needs `docker login ghcr.io` or a change to its visibility.
+3. Ask the developer before pushing. The push starts `build-and-publish` and creates a package on GitHub.
+4. Open a pull request to start the other workflow. Ask first.
+5. Check on GitHub:
+   - all required jobs pass, and both summaries show their results;
+   - a second run restores the NuGet and Docker caches;
+   - the package has only the commit SHA as its tag, and the image starts and becomes healthy;
+   - a new push to the pull request cancels its old run, and three quick pushes to the branch give three images.
+
+`actionlint` 1.7.12 reports `unexpected key "queue"`. That release is older than the feature; it should be the only finding.
+
+**Done when** the checks in step 5 pass.
 
 ### Task 7: AI journey and final review
 
@@ -485,6 +753,8 @@ One workflow in `.github/workflows/`, at the repository root:
 | The API has no login | In a real setup, only the router may reach the Windows server |
 | The router's list and the Linux catalog can drift apart | Unlisted paths go to Windows, so a missing entry still works |
 | Microsoft doesn't support `System.Drawing.Printing` in services or ASP.NET | The original already has this problem. Name it in the reflection. |
+| CI doesn't run the Windows modules or the container | Run the Windows tests by hand before a release; see the limits in task 6.5 |
+| Anyone who can push to the publishing branch can publish an image | Protect `main` and require the pull request checks once publishing moves there |
 
 ## 8. Out of scope
 
@@ -504,4 +774,16 @@ The code in this document was run on 2026-12-30 in a scratch copy, with comments
 | Image size | 108 MB, almost all of it the Microsoft base image |
 | Routing through nginx, and rollback to "everything to Windows" | 8 of 8 applicable each, reported by the subagent that explored approach 1 on an earlier version of the same design |
 
-**Not checked:** the machine-wide registry migration, IIS or Windows service hosting, GitHub Actions, Kubernetes, HTTPS and firewall rules, and two separate machines.
+The commands of task 6 were run on 2026-12-30 in a scratch copy, in the .NET SDK 8.0.428 container for Ubuntu 24.04:
+
+| Check | Result |
+| --- | --- |
+| `verify` and `build-and-test` commands | 0 warnings; composition 2 of 2, end-to-end 7 of 7 applicable; coverage summary written |
+| `dotnet format --verify-no-changes` | Passes on the current code; fails after an extra space is added |
+| Warnings as errors | An unused variable fails the build |
+| A package with a known vulnerability | `security-scan` warns and exits with 0; the build passes with `NuGetAudit=false` and fails without it |
+| Image archive | Built with Buildx, loaded, tagged and pushed to a local registry, with only the SHA tag |
+| Trivy step | Runs against the local registry and writes the summary: 13 high, 0 critical |
+| `actionlint` 1.7.12 | Only the `queue` finding described in task 6.6 |
+
+**Not checked:** the workflows on GitHub itself, which includes caching, the artifact transfer between jobs, the test report action, `ghcr.io` login and permissions, and the queue; the machine-wide registry migration, IIS or Windows service hosting, Kubernetes, HTTPS and firewall rules, and two separate machines.
