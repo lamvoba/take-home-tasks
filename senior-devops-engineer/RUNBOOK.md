@@ -37,7 +37,7 @@ The port is only open on this machine. If a router on another machine needs it, 
 
 ## Run a published image
 
-The pipeline publishes one image per commit, tagged with the full commit SHA. There is no `latest`. The package is public, so no sign-in is needed:
+The pipeline publishes one image per push to `feature/linux-container`, tagged with the full SHA of the newest commit. There is no `latest`. A push that only changes `ai-journey/`, `helm/` or `solutions/` publishes nothing. If the current commit has no image, use the newest tag from the [package page](https://github.com/lamvoba/take-home-tasks/pkgs/container/jtl-demo) instead of `git rev-parse HEAD`. The package is public, so no sign-in is needed:
 
 ```sh
 IMAGE=ghcr.io/lamvoba/jtl-demo:$(git rev-parse HEAD)
@@ -86,7 +86,7 @@ Set `TAG` to the previous tag, for example `TAG=1a2b3c4`. Then repeat the `docke
 
 **Not run on a cluster yet.** You need Helm and a cluster with a Gateway; see the [chart](./helm/jtl-demo/README.md#before-installing) for the requirements and all values.
 
-Set the connection string as in [Run it](#run-it). Then set the image and the Gateway. The commit must have a published image:
+Set the connection string as in [Run it](#run-it). Then set the image and the Gateway. The commit must have a [published image](#run-a-published-image):
 
 ```sh
 TAG=$(git rev-parse HEAD)

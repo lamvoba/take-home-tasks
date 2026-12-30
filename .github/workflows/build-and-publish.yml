@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - feature/linux-container
+    paths-ignore:
+      - senior-devops-engineer/ai-journey/**
+      - senior-devops-engineer/helm/**
+      - senior-devops-engineer/solutions/**
 
 permissions:
   contents: read

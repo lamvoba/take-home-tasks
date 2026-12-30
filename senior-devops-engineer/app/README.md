@@ -89,7 +89,7 @@ Two GitHub Actions workflows in `.github/workflows/`, at the repository root:
 | | Pull request | Build and publish |
 | --- | --- | --- |
 | File | `.github/workflows/pull-request.yml` | `.github/workflows/build-and-publish.yml` |
-| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container` |
+| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container`, unless it only changes `ai-journey/`, `helm/` or `solutions/` |
 | Must pass | `build-and-test`, `format-check` | `verify`, `docker-build`, then `docker-push` |
 | Never blocks | `security-scan`, coverage | `security-scan`, `image-scan` |
 | New run while one is active | Cancels the old run | Waits; nothing is cancelled |
@@ -103,6 +103,7 @@ Two GitHub Actions workflows in `.github/workflows/`, at the repository root:
 
 | Choice | Reason |
 | --- | --- |
+| `paths-ignore` for `ai-journey/`, `helm/` and `solutions/` | These folders are not part of the image. A push is skipped only if all its files are in them; otherwise the whole run starts. |
 | `queue: max` | By default only one run can wait: a third push cancels the waiting one, so that commit never gets an image. With `queue: max`, up to 100 runs wait in order. See [GitHub's reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax). |
 | `NuGetAudit=false` in `build-and-test` | Restore also reports known vulnerabilities, as warnings. With warnings as errors, a newly published advisory would fail the required build. `security-scan` reports them instead. |
 | A `grep` in the pull request's `security-scan` | `dotnet list package --vulnerable` exits with 0 even when it finds something, so `continue-on-error` alone would show no warning. |

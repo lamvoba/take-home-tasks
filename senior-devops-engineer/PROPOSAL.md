@@ -458,7 +458,7 @@ The developer chose this bonus and set its requirements on 2026-12-30. They repl
 | | Pull request | Build and publish |
 | --- | --- | --- |
 | File | `.github/workflows/pull-request.yml` | `.github/workflows/build-and-publish.yml` |
-| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container` |
+| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container`, unless it only changes `ai-journey/`, `helm/` or `solutions/` |
 | Must pass | `build-and-test`, `format-check` | `verify`, `docker-build`, then `docker-push` |
 | Never blocks | `security-scan`, coverage | `security-scan`, `image-scan` |
 | New run while one is active | Cancels the old run | Waits; nothing is cancelled |
@@ -567,6 +567,10 @@ on:
   push:
     branches:
       - feature/linux-container
+    paths-ignore:
+      - senior-devops-engineer/ai-journey/**
+      - senior-devops-engineer/helm/**
+      - senior-devops-engineer/solutions/**
 
 permissions:
   contents: read
