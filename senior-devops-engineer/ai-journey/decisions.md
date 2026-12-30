@@ -217,3 +217,28 @@ Entries were written from the session record on 2026-12-30, after the turns they
   - the original and the new Windows host, compared over 48 requests: same status, content type and body every time
   - an image built without cache: every check in task 4.4, and 2,000 requests, 20 at a time, without an error
   - nginx in front of the container and the Windows host: 8 of 8 applicable, also with all traffic sent to Windows, and the expected errors with either host stopped
+
+## D23: GitHub Actions as the bonus, with the developer's own pipeline design
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-7b12c786.md#turn-2)
+- **Type:** override
+- **Decided by:** developer, replacing the agent's draft of task 6. The detailed job lists were pasted into the prompt.
+- **Developer's words:** "i want that github action pipeline will follow below"; "Keep the workflow minimal, no comment(document in md only), and use latest, compatible and stable action versions"; "note it that we apply this since we want to test, the real approach should track the main branch"; "Add concurrency control so rapid merges queue cleanly without cancelling an in-progress publish."
+- **Options:** the agent's draft: a Linux and a Windows job, only for changes in `app/`, publishing from a version tag; the developer's design: one workflow for every pull request, and one that builds and publishes on each push to the branch
+- **Why:** publishing from the feature branch is for testing. No other reasons stated.
+- **Consequence:** without the Windows job, CI compiles the Windows modules but doesn't run them. The container itself isn't started in CI either. Both are listed as limits in the proposal.
+- **Checked by:** the workflow commands were run in a scratch copy; see section 9 of the [proposal](../PROPOSAL.md#9-evidence). Not yet run on GitHub.
+
+## D24: Details the agent added to the pipeline
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-7b12c786.md#turn-2)
+- **Type:** decision
+- **Decided by:** agent's proposal, accepted by the developer in [turn 3](log/sessions/2026-12-30-7b12c786.md#turn-3)
+- **Developer's words:** "i agree and update decision"
+- **Choices and why:**
+  - `queue: max`: by default a third push cancels the waiting run, so that commit would get no image
+  - `NuGetAudit=false` in the pull request build: otherwise a new advisory fails the required build, although findings should only warn
+  - a `global.json` with SDK 8.0.428: the runners would otherwise use .NET SDK 11; the `Dockerfile` uses 8.0.428
+  - actions pinned to commits, and Trivy run as a container image pinned by digest, after the attack on Trivy's own actions in March 2026
+- **Checked by:** a package with a known vulnerability failed the build without `NuGetAudit=false` and passed with it. `queue: max` was only checked in GitHub's documentation. SDK 11 also builds the solution, so `global.json` is for consistency and doesn't fix an error.
+- **Result:** the two workflows, `global.json`, and the pipeline parts of `README.md`, `app/README.md` and `RUNBOOK.md` were written after this approval. The developer then asked for two commits and the push that starts the pipeline ([turn 4](log/sessions/2026-12-30-7b12c786.md#turn-4)).
