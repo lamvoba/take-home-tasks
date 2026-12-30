@@ -1,6 +1,6 @@
 # Approach 1: two hosts, routed by API path
 
-**Status: chosen** by the developer on 2026-12-30. The plan and task list are in [`PROPOSAL.md`](../PROPOSAL.md), which takes precedence where the two differ. Nothing in `app/` has changed yet. A prototype was built and tested in a scratch copy; what that proved is listed under [Evidence](#evidence).
+**Status: chosen** by the developer on 2026-12-30. The plan and task list are in [`PROPOSAL.md`](../PROPOSAL.md), which takes precedence where the two differ. It has since been built in `app/`. Before that, a prototype was built and tested in a scratch copy; what that proved is listed under [Evidence](#evidence).
 
 ## Verdict
 

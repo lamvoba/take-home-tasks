@@ -1,5 +1,7 @@
 # Current state
 
+**This is the starting point, kept as a record. For the result, see [`README.md`](./README.md).**
+
 Reviewed 2026-12-30 at commit `6d860d3`, by reading all source and running it on Linux.
 Compares the code with [`instructions.md`](./instructions.md) and
 [`app/README.md`](./app/README.md).

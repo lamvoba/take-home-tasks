@@ -1,6 +1,6 @@
 # Proposal: split the service into a Linux host and a Windows host
 
-**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; `app/` not changed yet.
+**Date:** 2026-12-30. **Branch:** `feature/linux-container`. **Status:** approach 1 agreed by the developer; tasks 0 to 5 done.
 
 This document is enough to do the work in a fresh session. It holds the decision, the rules, the exact code and an ordered task list. The code in it was built and tested in a scratch copy before it was written down; see [Evidence](#9-evidence).
 
@@ -111,7 +111,7 @@ Ask the developer before the task that needs the answer. None of them blocks tas
 | # | Question | Suggestion | Needed for |
 | --- | --- | --- | --- |
 | 1 | Which bonus, if any: GitHub Actions or a Helm chart? The brief allows one. | GitHub Actions: a Windows job can prove the Windows build on every change | Task 6 |
-| 2 | Stay on .NET 8? Its support ended on 2026-11-10, so the pinned image gets no more security fixes. | Stay, because the brief names .NET 8. Name the move to .NET 10 as the first production step. | Task 5 |
+| 2 | Stay on .NET 8? Its support ended on 2026-11-10, so the pinned image gets no more security fixes. | **Decided: stay** (developer, 2026-12-30). The move to .NET 10 is named as the first production step. | Task 5 |
 | 3 | The developer's own view on where AI helped, was wrong, or was overridden | Must come from the developer | Task 7 |
 
 ## 6. Task list
