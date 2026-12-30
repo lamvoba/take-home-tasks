@@ -172,3 +172,48 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Options:** Alpine with its own `wget`; Debian, which would need an extra tool for the health check; a "chiseled" image without a shell
 - **Why:** small, runs as non-root, and needs nothing extra for the health check. The check sends `GET`, because `/healthz` answers `HEAD` with 405.
 - **Checked by:** the image runs read-only as user 1654, becomes healthy, and is reported unhealthy when the app listens on the wrong port
+
+## D19: Carry out tasks 0 to 4 of the proposal
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-b88ffb9e.md#turn-2)
+- **Type:** decision
+- **Decided by:** developer, who asked for the tasks as the proposal describes them. Task 2 includes removing the comments that were already in `app/`, the reading D17 marked as not confirmed.
+- **Developer's words:** "read senior-devops-engineer/PROPOSAL.md and do tasks 0 to 4"
+- **Why:** not stated
+- **Result:** two hosts, no comments in code or configuration, and a Linux image. The code is the code in the proposal, unchanged. Tasks 5 to 7 are open, so `app/README.md` still describes the old state apart from its new design notes.
+- **Checked by:** Linux: composition tests 2 of 2, end-to-end 7 passed and 3 skipped. Windows: 2 of 2, and 8 passed and 1 skipped. Against the container: 7 passed and 3 skipped. The other container checks in task 4.4 also match: user 1654, no Windows DLLs, healthy after 31 s, unhealthy after 3 s when the app listens on the wrong port, an error that names the missing setting, and a stop in 0.4 s with exit code 0.
+
+## D20: Stay on .NET 8
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-b88ffb9e.md#turn-3)
+- **Type:** decision
+- **Decided by:** agent's proposal, accepted by the developer
+- **Developer's words:** "stay on .NET 8 and do task 5"
+- **Options:** stay on .NET 8, whose support ended on 2026-11-10; move to .NET 10 now
+- **Why:** the developer gave no reason. The agent's: the task names .NET 8.
+- **Consequence:** the pinned base image gets no more security fixes. `README.md` says so and names .NET 10 as the first production step.
+- **Checked by:** not applicable
+
+## D21: "Restart the app" may not be enough on Windows
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-b88ffb9e.md#turn-3)
+- **Type:** agent mistake
+- **Decided by:** agent, not confirmed
+- **What was wrong:** the agent's proposal said to set the machine-wide variable and then restart the app. Microsoft describes Windows services that keep the old environment until the server restarts, so the updated service might not have started.
+- **Result:** the runbook tells the reader to plan a server restart for a service or IIS, and prefers a setting for only the app pool on IIS
+- **Checked by:** a web search that found Microsoft's article [KB 887693](https://mskb.pkisolutions.com/kb/887693), written for Windows Server 2003. Not tested on current Windows.
+
+## D22: Test everything before committing, and before the bonus
+
+- **Date and turn:** 2026-12-30, [turn 4](log/sessions/2026-12-30-b88ffb9e.md#turn-4)
+- **Type:** decision
+- **Decided by:** developer, instead of starting the GitHub Actions workflow the agent had offered. The agent chose the tests.
+- **Developer's words:** "i want to start with testing carefully everything first and then commit"
+- **Why:** not stated
+- **Result:** no code had to change
+- **Checked by:** a clean export of the files to commit, on 2026-12-30:
+  - Linux, Debug and Release with warnings as errors: 2 of 2 composition tests, 7 of 7 applicable end-to-end tests
+  - Windows, Release: 2 of 2 and 8 of 8 applicable
+  - the original and the new Windows host, compared over 48 requests: same status, content type and body every time
+  - an image built without cache: every check in task 4.4, and 2,000 requests, 20 at a time, without an error
+  - nginx in front of the container and the Windows host: 8 of 8 applicable, also with all traffic sent to Windows, and the expected errors with either host stopped
