@@ -14,6 +14,7 @@ description is in [`../instructions.md`](../instructions.md).
 | `JtlDemo.Modules.Windows` | `net8.0-windows` | Three modules: `Documents`, `Printers`, `Stats`. |
 | `JtlDemo.Rest.Host` | `net8.0-windows` | The runnable host: reads config, composes the catalog, maps routes. |
 | `JtlDemo.CompositionTests` | `net8.0-windows` | The standing test gate. |
+| `JtlDemo.E2ETests` | `net8.0` | Calls every endpoint of a running host over HTTP and checks the returned data. |
 
 ## Where the Windows coupling is
 
@@ -36,13 +37,42 @@ description is in [`../instructions.md`](../instructions.md).
 
 ## Build and test
 
-Requires the .NET 8 SDK. Builds and tests run on any OS.
+Requires the .NET 8 SDK.
 
 ```sh
 dotnet build
-dotnet test
+dotnet test tests/JtlDemo.CompositionTests   # passes on any OS
+dotnet test tests/JtlDemo.E2ETests           # needs a host that can start
 ```
 
-The solution builds everywhere and the tests pass everywhere, because the Windows
-APIs are only reached at runtime. Running `JtlDemo.Rest.Host` off Windows, or calling
-the two Windows endpoints, is where it breaks. That gap is the task.
+The solution builds everywhere and the composition tests pass everywhere, because the
+Windows APIs are only reached at runtime. Running `JtlDemo.Rest.Host` off Windows, or
+calling the two Windows endpoints, is where it breaks. That gap is the task.
+
+### End-to-end tests
+
+The suite builds `JtlDemo.Rest.Host`, starts it on a free port and calls it over HTTP.
+**It fails on Linux until the registry and Event Log calls are gone**, and shows the
+host's crash output as the reason. On Windows, the original host needs
+`HKLM\SOFTWARE\JTL\Wawi\ConnectionString` to be set.
+
+A 200 is not enough to pass; the response must also carry the right data:
+
+| Endpoint | Expected | Runs against |
+| --- | --- | --- |
+| `/healthz` | exactly `{"status":"ok"}` | both |
+| `/api/_config` | exactly `{"configured":true}`, so the connection string is not exposed | both |
+| `/api/items`, `/api/customers`, `/api/stats` | exactly the original records and value | both |
+| `/api/documents/{id}/preview` | a complete 240x60 PNG that differs per document; 400 for a non-numeric id | Windows |
+| `/api/printers` | the printers Windows itself reports | Windows |
+| `/api/documents/1/preview`, `/api/printers` | 404, because the modules are left out | Linux |
+
+The host inherits the environment of the test run, so configuration can be passed as
+environment variables. To test a host that is already running, such as the container:
+
+```sh
+E2E_BASE_URL=http://localhost:8080 dotnet test tests/JtlDemo.E2ETests
+```
+
+With `E2E_BASE_URL` the target is assumed to be Linux; set `E2E_TARGET=windows` if it is
+not. The printer list is then only checked for its shape.
