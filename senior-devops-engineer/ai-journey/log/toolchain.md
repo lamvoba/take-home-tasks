@@ -6,13 +6,13 @@ Counted from the logged sessions. A model's count is the turns and subagent runs
 
 ## Models
 
-- `claude-opus-5-6`: 28
-- `claude-haiku-5-5`: 1
+- `claude-opus-5-6`: 35
+- `claude-haiku-5-5`: 2
 
 ## Skills and slash commands
 
-- `/clear`: 5
-- `ai-journey`: 5
+- `/clear`: 6
+- `ai-journey`: 6
 - `/compact`: 2
 - `/init`: 1
 - `/anthropic-skills:skill-creator`: 1
@@ -24,16 +24,17 @@ None.
 ## Subagents
 
 - `fork`: 4
-- `web-fetch`: 1
+- `web-fetch`: 2
 
 ## Built-in tools (calls)
 
-- `Bash`: 210
+- `Bash`: 239
 - `WebSearch`: 12
-- `WebFetch`: 7
-- `Agent`: 5
-- `Skill`: 5
+- `WebFetch`: 8
+- `Agent`: 6
+- `Skill`: 6
 - `ToolSearch`: 5
 - `Read`: 4
 - `Write`: 2
 - `TaskStop`: 2
+- `SubagentHandback`: 1

@@ -110,7 +110,7 @@ Ask the developer before the task that needs the answer. None of them blocks tas
 
 | # | Question | Suggestion | Needed for |
 | --- | --- | --- | --- |
-| 1 | Which bonus, if any: GitHub Actions or a Helm chart? The brief allows one. | **Decided: GitHub Actions** (developer, 2026-12-30), with the requirements in task 6 | Task 6 |
+| 1 | Which bonus, if any: GitHub Actions or a Helm chart? The brief allows one. | **Decided: GitHub Actions** (developer, 2026-12-30), with the requirements in task 6. The developer later also asked for a [Helm chart](./helm/jtl-demo/README.md). | Task 6 |
 | 2 | Stay on .NET 8? Its support ended on 2026-11-10, so the pinned image gets no more security fixes. | **Decided: stay** (developer, 2026-12-30). The move to .NET 10 is named as the first production step. | Task 5 |
 | 3 | The developer's own view on where AI helped, was wrong, or was overridden | Must come from the developer | Task 7 |
 
@@ -458,7 +458,7 @@ The developer chose this bonus and set its requirements on 2026-12-30. They repl
 | | Pull request | Build and publish |
 | --- | --- | --- |
 | File | `.github/workflows/pull-request.yml` | `.github/workflows/build-and-publish.yml` |
-| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container` |
+| Trigger | Every pull request, when opened, updated or reopened | Every push to `feature/linux-container`, unless it only changes `ai-journey/`, `helm/` or `solutions/` |
 | Must pass | `build-and-test`, `format-check` | `verify`, `docker-build`, then `docker-push` |
 | Never blocks | `security-scan`, coverage | `security-scan`, `image-scan` |
 | New run while one is active | Cancels the old run | Waits; nothing is cancelled |
@@ -567,6 +567,10 @@ on:
   push:
     branches:
       - feature/linux-container
+    paths-ignore:
+      - senior-devops-engineer/ai-journey/**
+      - senior-devops-engineer/helm/**
+      - senior-devops-engineer/solutions/**
 
 permissions:
   contents: read

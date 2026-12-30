@@ -1,0 +1,36 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "jtl-demo.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ required "gateway.name is required" .Values.gateway.name }}
+      {{- with .Values.gateway.namespace }}
+      namespace: {{ . }}
+      {{- end }}
+  {{- with .Values.hostnames }}
+  hostnames:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /healthz
+        - path:
+            type: PathPrefix
+            value: /api/_config
+        - path:
+            type: PathPrefix
+            value: /api/items
+        - path:
+            type: PathPrefix
+            value: /api/customers
+        - path:
+            type: PathPrefix
+            value: /api/stats
+      backendRefs:
+        - name: {{ .Release.Name }}
+          port: {{ .Values.service.port }}

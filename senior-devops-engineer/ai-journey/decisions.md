@@ -271,3 +271,38 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Why:** the collector needs the system library `libxml2` to record other processes. The local container doesn't have it, and the collector gives no error.
 - **Result:** the limit in `app/README.md` and the proposal is corrected
 - **Checked by:** the same tests in the same container, without and with `libxml2`: the Linux host only appears in the report with it
+
+## D28: Add a Helm chart as well as the pipeline
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-84b4be62.md#turn-3)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "create a simple helm chart including deployment with 2 replica, a service, a api gateway HTTPRoute (which should include route for linux container only) and secret which will be used to ingest to deployment. we don't have any cluster for now so just create it follow what application need."
+- **Why:** "is quite easy and not too much time to do" (developer, asked afterwards, in [turn 5](log/sessions/2026-12-30-84b4be62.md#turn-5))
+- **Consequence:** the brief says to pick one bonus, "not both", and the pipeline was already chosen in [D23](#d23-github-actions-as-the-bonus-with-the-developers-own-pipeline-design). The agent pointed this out before building the chart. The README names the pipeline as the bonus and the chart as an addition.
+- **Checked by:** `helm lint`; the rendered manifests against the Kubernetes and Gateway API schemas, 4 of 4 valid; the container in Docker with the chart's settings, 7 of 7 applicable end-to-end tests. Not installed on a cluster.
+
+## D29: Details the agent chose for the chart
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-84b4be62.md#turn-3)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Choices and why:**
+  - no Gateway in the chart, only a reference to one: it is normally shared between applications
+  - image tag, connection string and Gateway name are required and have no default, so a forgotten value stops the installation
+  - the five Linux paths are fixed in the template: they follow from the code
+  - a checksum of the Secret on the pods, so that a changed connection string restarts them
+  - no volume and no Redis: the service keeps no state
+  - limits of 256 MiB and 0.5 CPU, after measuring at most 49 MiB under load
+- **Checked by:** rendering with missing values, with two different connection strings, and with one that contains commas, quotes, `\` and `$`
+- **Open:** two early load tests through a published Docker port had connection resets. A 28-second repeat had none after startup, and the container never reported an error. The cause was not found.
+
+## D30: Don't publish an image for changes outside the application
+
+- **Date and turn:** 2026-12-30, [turn 7](log/sessions/2026-12-30-84b4be62.md#turn-7)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "create the exclude for build and publish pipeline to exclude change in ai-journey, helm and solutions folder"
+- **Why:** not stated
+- **Consequence:** not every commit on the branch has an image any more, so the runbook says where to find the newest tag. Changes to the runbook, the READMEs and the proposal still publish an image.
+- **Checked by:** `actionlint` 1.7.7 has no complaint about the new lines; it only rejects `queue: max`, which it doesn't know and GitHub already accepted. The filter applied by hand to earlier commits: the two that only change `ai-journey/` are skipped. Not yet run on GitHub.

@@ -1,0 +1,24 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/lamvoba/jtl-demo
+  tag: "3fa591821d61600226c4065ebb53d9a6f7e3a192"
+
+connectionString: "test"
+
+service:
+  port: 80
+
+gateway:
+  name: ""
+  namespace: ""
+
+hostnames: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
