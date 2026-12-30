@@ -278,8 +278,8 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Type:** decision
 - **Decided by:** developer
 - **Developer's words:** "create a simple helm chart including deployment with 2 replica, a service, a api gateway HTTPRoute (which should include route for linux container only) and secret which will be used to ingest to deployment. we don't have any cluster for now so just create it follow what application need."
-- **Why:** not stated
-- **Consequence:** the brief says to pick one bonus, "not both", and the pipeline was already chosen in [D23](#d23-github-actions-as-the-bonus-with-the-developers-own-pipeline-design). The agent pointed this out after building the chart. The README names the pipeline as the bonus and the chart as an addition.
+- **Why:** "is quite easy and not too much time to do" (developer, asked afterwards, in [turn 5](log/sessions/2026-12-30-84b4be62.md#turn-5))
+- **Consequence:** the brief says to pick one bonus, "not both", and the pipeline was already chosen in [D23](#d23-github-actions-as-the-bonus-with-the-developers-own-pipeline-design). The agent pointed this out before building the chart. The README names the pipeline as the bonus and the chart as an addition.
 - **Checked by:** `helm lint`; the rendered manifests against the Kubernetes and Gateway API schemas, 4 of 4 valid; the container in Docker with the chart's settings, 7 of 7 applicable end-to-end tests. Not installed on a cluster.
 
 ## D29: Details the agent chose for the chart
