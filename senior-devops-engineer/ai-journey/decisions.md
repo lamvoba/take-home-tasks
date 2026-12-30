@@ -131,3 +131,44 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **What was wrong:** the hooks called a script that does not exist on `main` and exited with code 2 there; see D13
 - **Result:** each hook now checks that the script exists first. Nothing is tracked while `main` is checked out, apart from what the transcripts hold.
 - **Checked by:** a new regression test fails on the old script and passes on the new one; all 8 tests pass. The installed command was also run with a missing script path and exits with 0. Not tried in a live session on `main`.
+
+## D15: Explore two architectures before refactoring
+
+- **Date and turn:** 2026-12-30, [turn 4](log/sessions/2026-12-30-fc5e73b1.md#turn-4)
+- **Type:** decision
+- **Decided by:** developer named both approaches, asked for one subagent and one solution file each, and required a second review of each against a "write the least code" guide; the agent chose the file names and the `solutions/` folder
+- **Developer's words:** "create 2 subagent to explore 2 below approach and write to md solution file"
+- **Options:** (1) two hosts, "routing the traffic to container or windows server base on api"; (2) "all the api traffic to one linux container", with a Windows server that supports what the application needs, such as the print spooler
+- **Why:** not stated
+- **Result:** both work as scratch prototypes, written up in [approach 1](../solutions/approach-1-two-hosts.md) and [approach 2](../solutions/approach-2-linux-app-windows-worker.md). Neither has been chosen yet.
+- **Checked by:** the subagents report that all applicable composition and end-to-end tests pass for both, on Linux, on Windows, and with one part on each. The main agent read both files and patches and confirmed that each patch applies to the current `app/`; it did not rerun the tests. No container image was built.
+
+## D16: Build two hosts (approach 1)
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-fc5e73b1.md#turn-5)
+- **Type:** decision
+- **Decided by:** agent's proposal, accepted by the developer
+- **Developer's words:** "i agree with the approach 1 but document both, decision and write proposal document, including the list of task for agent to do."
+- **Options:** the two approaches from D15
+- **Why:** the developer gave no reasons of their own. The agent's: the Windows build stays one complete program, the router can wait, and approach 2 stays possible later.
+- **Result:** [`PROPOSAL.md`](../PROPOSAL.md) holds the comparison, the exact code and the task list; `app/` is unchanged
+- **Checked by:** the code in the proposal was run in a scratch copy: all applicable tests pass on Linux (2 and 7), on Windows (2 and 8) and against the container (7)
+
+## D17: No comments in source code or configuration
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-fc5e73b1.md#turn-5)
+- **Type:** decision
+- **Decided by:** developer; the agent read it as also covering the comments already in `app/`, including the original ones, not confirmed
+- **Developer's words:** "beside make note that no comment in the source code or configuration everything goes out to the document"
+- **Why:** not stated
+- **Consequence:** this overrides the `shortcut:` comments that the "lazy senior developer" guide asks for. The proposal moves useful comments to `app/README.md`.
+- **Checked by:** a search for comments finds none in the scratch copy, which still builds and passes its tests
+
+## D18: Container base and health check
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-fc5e73b1.md#turn-5)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Options:** Alpine with its own `wget`; Debian, which would need an extra tool for the health check; a "chiseled" image without a shell
+- **Why:** small, runs as non-root, and needs nothing extra for the health check. The check sends `GET`, because `/healthz` answers `HEAD` with 405.
+- **Checked by:** the image runs read-only as user 1654, becomes healthy, and is reported unhealthy when the app listens on the wrong port
