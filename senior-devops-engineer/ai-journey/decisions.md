@@ -1,0 +1,123 @@
+# Decisions
+
+Entries were written from the session record on 2026-12-30, after the turns they describe.
+
+## D1: Review the source before changing anything, and write down the current state
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-a497bec3.md#turn-3)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "i want to review the true source code again the instructions.md file and README.md then write document in md about the current stage."
+- **Why:** not stated
+- **Result:** [`CURRENT_STATE.md`](../CURRENT_STATE.md)
+- **Checked by:** the agent built and ran copies of the app on Linux. The build succeeds and 2 of 2 tests pass, but the host crashes on the registry read, then on the Event Log call. With both removed it starts, and the endpoints the Linux image needs return 200. Not checked on Windows or in a container.
+
+## D2: Approach proposed in the review
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-a497bec3.md#turn-3)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Options:** the "Decisions to make" table in [`CURRENT_STATE.md`](../CURRENT_STATE.md) suggests staying on .NET 8 although its support has ended, two thin hosts (Linux and Windows), standard .NET configuration instead of the registry, and GitHub Actions as the bonus
+- **Why:** the task specifies .NET 8 and discourages `#if` guards, and a Windows CI job can cover the build that can't be run on Linux
+- **Checked by:** not checked; no code has been changed
+
+## D3: Track prompts, decisions, agent actions and changes with a skill
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-a497bec3.md#turn-5)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "create skill that tracking every change, action of agent, prompt and decision of developer while working with senior-devops-engineer"
+- **Why:** not stated
+- **Result:** the `ai-journey` skill in `.claude/skills/ai-journey/`
+- **Checked by:** 7 automated tests and short live sessions in scratch copies. Rejections, plan approvals and question answers were tested with simulated data only. The with/without-skill comparison was not run.
+
+## D4: Build the log from saved transcripts and file snapshots
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-a497bec3.md#turn-5)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Options:** a script that reads Claude Code's transcripts, with hooks for file snapshots; asking the agent to write everything down itself
+- **Why:** the record then doesn't depend on the agent remembering, and it covers earlier prompts too
+- **Status:** the hooks were not installed at this point; see D7.
+
+## D5: Agent edits were credited to the developer
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-a497bec3.md#turn-5)
+- **Type:** agent mistake
+- **Decided by:** agent, found in its own live test
+- **What was wrong:** when a message was sent while the agent was working, files the agent had already changed were listed as changed before the prompt
+- **Checked by:** fixed, repeated in a live session, and covered by a regression test
+
+## D6: The skill was easy to overlook
+
+- **Date and turn:** 2026-12-30, [turn 5](log/sessions/2026-12-30-a497bec3.md#turn-5)
+- **Type:** agent mistake
+- **Decided by:** agent, found in its own live test
+- **What was wrong:** given a realistic prompt, `claude-haiku-5-5` never loaded the skill, so no decision was recorded
+- **Checked by:** after a session-start reminder was added, the same prompt was recorded correctly by both models tried. The reminder is one of the hooks in D4, so it only works once they are installed.
+
+## D7: Turn on automatic tracking
+
+- **Date and turn:** 2026-12-30, [turn 7](log/sessions/2026-12-30-a497bec3.md#turn-7)
+- **Type:** decision
+- **Decided by:** agent's proposal, accepted by the developer
+- **Developer's words:** "yes, turn on tracking"
+- **Why:** not stated
+- **Result:** three hooks in `.claude/settings.local.json`, which is not committed. File snapshots start here; earlier turns have none.
+- **Checked by:** `track.py status` reports tracking on, and the installed session-start command runs
+
+## D8: Write end-to-end tests from the original behaviour, and check the data
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-58cc801e.md#turn-2)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "write the e2e base on the original source code, feature and api endpoint. note that it also need to include the expectation we should receive the data not just 200 with error data"
+- **Why:** a 200 can carry error data
+- **Result:** `app/tests/JtlDemo.E2ETests`, covering all seven endpoints
+- **Checked by:** run on Linux and natively on Windows. The registry key does not exist on this machine, so the passing runs used scratch copies with the registry read replaced (and the Event Log call skipped on Linux). Copies changed to return 200 with an error, missing records, an empty body, an exposed connection string, a blank document image or an empty printer list all failed the matching test. Not run against a container. The unmodified host was run later, with the registry value set: see D12.
+
+## D9: Keep the tests outside the code, and let them fail until the host starts on Linux
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-58cc801e.md#turn-2)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Options:** HTTP only against a separate process, or in-process with `WebApplicationFactory`; in the solution and failing on Linux for now, or left out of it or skipped until the refactoring is done
+- **Why:** the same suite can then check the original host, the refactored one and the container. A skipped test would hide that the service does not start.
+- **Consequence:** `dotnet test` on the whole solution now fails on Linux until the registry and Event Log calls are removed. The two provided tests still pass.
+- **Checked by:** the unmodified host fails all 7 applicable tests on Linux, with its crash output shown
+
+## D10: Expect 404 for Documents and Printers on Linux
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-58cc801e.md#turn-2)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Why:** `instructions.md` leaves both modules out of the Linux build. This is the one expectation that does not come from the original code, which returns 500 there.
+- **Checked by:** passes on a scratch copy without the two modules, fails on one that still has them
+
+## D11: Wrong assumption about xunit cleanup
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-58cc801e.md#turn-2)
+- **Type:** agent mistake
+- **Decided by:** agent, found in its own test run
+- **What was wrong:** the agent assumed xunit does not dispose a fixture that failed to start, and cleaned up itself. The cleanup ran twice, so a crash was reported as 17 failures instead of 7.
+- **Checked by:** removed and rerun; 7 failures, each showing the crash
+
+## D12: Prove the baseline on Windows, with the tests left as they are
+
+- **Date and turn:** 2026-12-30, [turn 3](log/sessions/2026-12-30-58cc801e.md#turn-3)
+- **Type:** decision
+- **Decided by:** developer set the constraint; the agent proposed Windows with the registry value set, accepted by the developer, who ran it
+- **Developer's words:** "how to make sure the code able to run and the test pass with current stage without changing the test"
+- **Why:** the original host reads its configuration from the Windows registry, so without code changes it can only start there
+- **Checked by:** unmodified code and tests run with the developer's installed .NET 8 SDK on Windows. It builds and 2 of 2 composition tests pass; all 8 applicable end-to-end tests fail for one reason, the missing `HKLM\SOFTWARE\JTL\Wawi\ConnectionString`. The value needs an administrator, so the agent could not set it.
+- **Result:** with the value set, the developer ran the suite and reported in [turn 4](log/sessions/2026-12-30-58cc801e.md#turn-4): "i ran it on windows, all tests pass". The agent then reran it on the same machine: 2 of 2 composition tests and 8 of 8 applicable end-to-end tests pass, with the Linux-only check skipped. The source and the provided tests were identical to commit `6d860d3`, and the end-to-end tests were unchanged. This is the baseline to compare the refactoring with.
+
+## D13: Work on a feature branch and keep `main` as the original
+
+- **Date and turn:** 2026-12-30, [turn 2](log/sessions/2026-12-30-d59eafad.md#turn-2)
+- **Type:** decision
+- **Decided by:** developer; the agent chose the branch name, `feature/linux-container`, and the split into three commits
+- **Developer's words:** "review and commit on a feature branch, we will work there and keep main as the original without any work even the document and skill"
+- **Why:** not stated
+- **Consequence:** the skill's script does not exist on `main`, but the hooks in `.claude/settings.local.json` call it on every branch. Python then exits with code 2, which Claude Code treats as "block". Found in the review, not fixed yet.
+- **Checked by:** `main` and `origin/main` are both still at `6d860d3`. Before committing, the solution was built and tested on Windows from a copy: 2 of 2 composition tests and 8 of 8 applicable end-to-end tests pass. The skill's 7 tests pass. The exit code was reproduced with a missing script path; the blocking itself was not tried in a live session.
