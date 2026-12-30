@@ -7,16 +7,12 @@ using Xunit;
 
 namespace JtlDemo.E2ETests;
 
-/// The HTTP contract of the original service. Every test checks the data that comes back,
-/// not only the status: a 200 that carries an error or an empty body fails.
 public sealed class EndpointTests(ServiceTarget target) : IClassFixture<ServiceTarget>
 {
     [Fact]
     public Task Healthz_reports_ok() =>
         AssertJson("/healthz", """{ "status": "ok" }""");
 
-    /// "configured" is true only if a non-empty connection string reached the host. The
-    /// exact match also means the connection string itself is not in the response.
     [Fact]
     public Task Config_reports_a_connection_string_without_exposing_it() =>
         AssertJson("/api/_config", """{ "configured": true }""");
@@ -50,8 +46,6 @@ public sealed class EndpointTests(ServiceTarget target) : IClassFixture<ServiceT
         var first = await GetPreview(1);
         var second = await GetPreview(2);
 
-        // The id is the only difference between the two, so equal images would mean that
-        // the text was never drawn.
         Assert.False(first.AsSpan().SequenceEqual(second), "Documents 1 and 2 have identical previews.");
     }
 
@@ -71,15 +65,12 @@ public sealed class EndpointTests(ServiceTarget target) : IClassFixture<ServiceT
 
         Assert.All(printers, name => Assert.False(string.IsNullOrWhiteSpace(name)));
 
-        // An empty list is only right if the machine has no printers, so ask Windows. That
-        // is not possible for a host that runs somewhere else.
         if (ServiceTarget.IsLocalProcess)
         {
             Assert.Equal((await InstalledPrinters()).Order(), printers.Order());
         }
     }
 
-    /// The modules left out of the Linux build must be absent, not present and failing.
     [LinuxTargetTheory]
     [InlineData("/api/documents/1/preview")]
     [InlineData("/api/printers")]
@@ -103,8 +94,6 @@ public sealed class EndpointTests(ServiceTarget target) : IClassFixture<ServiceT
     {
         var png = await GetOk($"/api/documents/{id}/preview", "image/png");
 
-        // PNG layout: 8-byte signature, then the IHDR chunk with width and height at 16 and
-        // 20. The IEND chunk at the end shows that the image is not cut off.
         Assert.True(png.Length > 45, $"{png.Length} bytes is too short for a PNG.");
         Assert.Equal("89504E470D0A1A0A", Convert.ToHexString(png, 0, 8));
         Assert.Equal(240, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)));

@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Routing;
 
 namespace JtlDemo.Modules.Windows;
 
-/// Genuinely Windows: renders a document preview with GDI+ (System.Drawing),
-/// which only runs on Windows. The real Wawi equivalent is PDF rendering via
-/// combit List & Label. This belongs in the Windows supplement, not the Linux image.
 public sealed class DocumentExportModule : IApiModule
 {
     public string Name => "Documents";

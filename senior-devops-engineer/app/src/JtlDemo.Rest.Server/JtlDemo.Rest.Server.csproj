@@ -1,10 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    Legacy state: this shared library is net8.0-windows only because the composition
-    root (ApiModuleCatalog) references the Windows module assembly to construct its
-    modules. Nothing else here needs Windows.
-  -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

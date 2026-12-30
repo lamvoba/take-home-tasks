@@ -7,11 +7,6 @@ using Xunit;
 
 namespace JtlDemo.E2ETests;
 
-/// The running service under test.
-///
-/// By default the suite starts the built JtlDemo.Rest.Host itself, as a separate process
-/// that inherits this process's environment. Set E2E_BASE_URL to test something that is
-/// already running, such as the container.
 public sealed class ServiceTarget : IAsyncLifetime
 {
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(30);
@@ -21,11 +16,8 @@ public sealed class ServiceTarget : IAsyncLifetime
     private readonly StringBuilder _output = new();
     private Process? _process;
 
-    /// True when the tests started the host, so it runs on this machine as this user.
     public static bool IsLocalProcess => ExternalUrl is null;
 
-    /// Which module set to expect. A host started here runs on this OS; an external one is
-    /// assumed to be the Linux image unless E2E_TARGET says otherwise.
     public static bool IsWindows { get; } = Setting("E2E_TARGET")?.ToLowerInvariant() switch
     {
         "windows" => true,
@@ -89,7 +81,6 @@ public sealed class ServiceTarget : IAsyncLifetime
         return process;
     }
 
-    /// Any HTTP response ends the wait: whether it is the right one is for the tests to say.
     private async Task WaitUntilItAnswers()
     {
         var waited = Stopwatch.StartNew();
@@ -97,7 +88,7 @@ public sealed class ServiceTarget : IAsyncLifetime
         {
             if (_process is { HasExited: true })
             {
-                await _process.WaitForExitAsync(); // flushes the captured output
+                await _process.WaitForExitAsync();
                 throw new InvalidOperationException(
                     $"The host exited with code {_process.ExitCode} instead of starting. Its output:\n{Output()}");
             }

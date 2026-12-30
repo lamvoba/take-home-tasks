@@ -23,7 +23,6 @@ public class CompositionTests
     [Fact]
     public void Stats_logic_uses_no_windows_api()
     {
-        // StatsModule ships in the Windows-targeted assembly but its logic uses no Windows API.
         Assert.Equal(42, StatsModule.Value);
     }
 }

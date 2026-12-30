@@ -2,7 +2,6 @@ using Xunit;
 
 namespace JtlDemo.E2ETests;
 
-/// Runs only against a Windows host; reported as skipped otherwise.
 public sealed class WindowsTargetFactAttribute : FactAttribute
 {
     public WindowsTargetFactAttribute()
@@ -14,7 +13,6 @@ public sealed class WindowsTargetFactAttribute : FactAttribute
     }
 }
 
-/// Runs only against a Linux host; reported as skipped otherwise.
 public sealed class LinuxTargetTheoryAttribute : TheoryAttribute
 {
     public LinuxTargetTheoryAttribute()
