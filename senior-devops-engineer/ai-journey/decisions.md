@@ -347,7 +347,7 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Decided by:** developer; the agent chose what to keep
 - **Developer's words:** "Modify it to keep the high level rule. don't need too many detail like above"
 - **Why:** not stated
-- **Result:** five rules in `linux-container-solutions`. The coding details were left out, because this step only explores. The guide's `shortcut:` code comments were left out because of [D17](#d17-no-comments-in-source-code-or-configuration); known limits go into the document. The agent made both of these choices, not confirmed.
+- **Result:** five rules in `linux-container-solutions`. The coding details were left out, because this step only explores. The guide's `shortcut:` code comments were left out because of [D17](#d17-no-comments-in-source-code-or-configuration); known limits go into the document. The agent made both of these choices; the developer reviewed them in [turn 5](log/sessions/2026-12-31-3ee9ef75.md#turn-5): "i checked the D34 and also agree with D36 D37".
 - **Checked by:** not checked; the test run in D33 was already past this step
 
 ## D35: The agent's question used other letters than its own comparison
@@ -363,7 +363,8 @@ Entries were written from the session record on 2026-12-30, after the turns they
 
 - **Date and turn:** 2026-12-31, [turn 2](log/sessions/2026-12-31-3ee9ef75.md#turn-2)
 - **Type:** decision
-- **Decided by:** agent, not confirmed
+- **Decided by:** agent's proposal, accepted by the developer in [turn 5](log/sessions/2026-12-31-3ee9ef75.md#turn-5)
+- **Developer's words:** "i checked the D34 and also agree with D36 D37"
 - **Choices and why:**
   - the templates are generalised from this repository's own workflows and chart, because those were already reviewed
   - the pipeline template publishes from `main`, not from a feature branch
@@ -374,8 +375,29 @@ Entries were written from the session record on 2026-12-30, after the turns they
 
 - **Date and turn:** 2026-12-31, [turn 4](log/sessions/2026-12-31-3ee9ef75.md#turn-4)
 - **Type:** agent mistake
-- **Decided by:** agent, not confirmed
+- **Decided by:** agent, which found it; the developer agreed in [turn 5](log/sessions/2026-12-31-3ee9ef75.md#turn-5)
 - **What was wrong:** `track.py sync` rebuilds the log only from the transcripts on the current computer and deletes every other generated session log. The eight earlier sessions were recorded on another computer, so running it here would have removed them.
 - **Result:** this session was rendered with the tracker's own code into a temporary folder, then added to the existing log. Tracking was off, so there are no file snapshots for it.
-- **Open:** the tracker itself isn't fixed. The next sync on the other computer, which its hooks start after every turn, will remove this session's log from the working copy there. Don't commit that deletion.
+- **Status:** the tracker was not fixed at this point; see D38
 - **Checked by:** the eight earlier session files are unchanged in git
+
+## D38: Keep the logs of other computers when the tracker runs
+
+- **Date and turn:** 2026-12-31, [turn 5](log/sessions/2026-12-31-3ee9ef75.md#turn-5)
+- **Type:** decision
+- **Decided by:** agent's proposal, accepted by the developer; the agent chose how
+- **Developer's words:** "yes, fixed it"
+- **Why:** otherwise the next sync on the other computer would have removed the log of this session, see D37
+- **Result:** a session without a transcript or a saved copy on the current computer is kept as it is. Every session log now carries its own tool counts, so that `toolchain.md` can be added up without the transcripts. `track.py exclude` still removes a session.
+- **Consequence:** the eight older logs got their counts once, by a script, from their own text. The tracker had not recorded there which models the subagents used, so the agent assigned those four counts by the type of subagent in each session.
+- **Checked by:** a new test fails on the old script and passes on the new one; all 9 tests pass. The recovered counts add up to exactly the totals that were committed before. After a real sync on this computer, all nine sessions are still there. Not tried on the other computer.
+
+## D39: Work only on documents from now on
+
+- **Date and turn:** 2026-12-31, [turn 5](log/sessions/2026-12-31-3ee9ef75.md#turn-5)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "we will work with document only from now"
+- **Why:** not stated
+- **Consequence:** the tracker fix in D38 is the last code change. The agent reads this as: application, tests, pipeline, chart, skills and scripts stay as they are, not confirmed.
+- **Checked by:** not applicable
