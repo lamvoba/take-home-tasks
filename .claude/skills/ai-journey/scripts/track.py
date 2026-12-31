@@ -527,19 +527,23 @@ def render_turn(t):
     return "\n\n".join(out)
 
 
-def render_developer(sessions):
-    out = [MARK, "# What the developer asked and chose", "Every prompt, answer, approval, rejection and interruption, in order. Times are UTC."]
-    for s in sessions:
-        name = session_file(s)
-        out.append(f"## Session {name}")
-        for t in s["turns"]:
-            out += [f"### [Turn {t['n']}](sessions/{name}.md#turn-{t['n']}) · {clock(t['time'], True)}", quote(t["prompt"])]
-            if t["choices"]:
-                out.append("\n".join(render_choice(c) for c in t["choices"]))
-    return "\n\n".join(out) + "\n"
+def render_developer_section(s):
+    name = session_file(s)
+    out = [f"## Session {name}"]
+    for t in s["turns"]:
+        out += [f"### [Turn {t['n']}](sessions/{name}.md#turn-{t['n']}) · {clock(t['time'], True)}", quote(t["prompt"])]
+        if t["choices"]:
+            out.append("\n".join(render_choice(c) for c in t["choices"]))
+    return "\n\n".join(out)
 
 
-def render_toolchain(sessions):
+def render_developer(sections):
+    sections = sorted(sections, key=lambda x: re.search(r"^### .* · (\S+ \S+)$", x, re.M).group(1))
+    return "\n\n".join([MARK, "# What the developer asked and chose",
+                        "Every prompt, answer, approval, rejection and interruption, in order. Times are UTC.", *sections]) + "\n"
+
+
+def count_tools(s):
     models, tools, skills, mcp, agents = (collections.Counter() for _ in range(5))
 
     def count(actions):
@@ -556,21 +560,26 @@ def render_toolchain(sessions):
                 models.update(a["subagent"]["models"])
                 count(a["subagent"]["actions"])
 
-    for s in sessions:
-        for t in s["turns"]:
-            models.update(t["models"])
-            count(t["actions"])
-            m = re.match(r"/([\w:-]+)", t["prompt"])
-            if m:
-                skills["/" + m.group(1)] += 1
-        for run in s["unplaced_subagents"]:
-            agents[run["type"]] += 1
-            models.update(run["models"])
-            count(run["actions"])
+    for t in s["turns"]:
+        models.update(t["models"])
+        count(t["actions"])
+        m = re.match(r"/([\w:-]+)", t["prompt"])
+        if m:
+            skills["/" + m.group(1)] += 1
+    for run in s["unplaced_subagents"]:
+        agents[run["type"]] += 1
+        models.update(run["models"])
+        count(run["actions"])
+    groups = {"Models": models, "Skills and slash commands": skills, "MCP servers (calls)": mcp, "Subagents": agents, "Built-in tools (calls)": tools}
+    return {title: c for title, c in groups.items() if c}
+
+
+def render_toolchain(counts):
     out = [MARK, "# Toolchain", "Counted from the logged sessions. A model's count is the turns and subagent runs that used it. "
            "What each tool was *for* belongs in the write-up."]
-    for title, c in (("Models", models), ("Skills and slash commands", skills), ("MCP servers (calls)", mcp), ("Subagents", agents), ("Built-in tools (calls)", tools)):
-        out += [f"## {title}", "\n".join(f"- `{k}`: {n}" for k, n in c.most_common()) or "None."]
+    for title in ("Models", "Skills and slash commands", "MCP servers (calls)", "Subagents", "Built-in tools (calls)"):
+        total = sum((collections.Counter(c.get(title)) for c in counts), collections.Counter())
+        out += [f"## {title}", "\n".join(f"- `{k}`: {n}" for k, n in sorted(total.items(), key=lambda x: (-x[1], x[0]))) or "None."]
     return "\n\n".join(out) + "\n"
 
 
@@ -594,23 +603,46 @@ def write_file(path, text):
     os.replace(tmp, path)
 
 
+def read_text(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def from_other_computers():
+    """Names and texts of generated session logs that this computer has no transcript or parsed copy of."""
+    skip = [x[:8] for x in read_json(os.path.join(STATE, "config.json"), {}).get("exclude", [])]
+    for path in sorted(glob.glob(glob.escape(LOG) + "/sessions/*.md")):
+        name, text = os.path.basename(path)[:-len(".md")], read_text(path)
+        known = glob.glob(os.path.join(glob.escape(STATE), "sessions", name[-8:] + "*.json"))
+        if text.startswith(MARK) and not known and name[-8:] not in skip:
+            yield name, text
+
+
 def sync(extra=None):
     sessions = load_sessions(extra)
     attach_snapshots(sessions)
-    wanted = {}
+    wanted, sections, counts = {}, [], []
+    kept = dict(from_other_computers())
+    if kept:
+        old = re.split(r"^(?=## Session )", read_text(os.path.join(LOG, "developer.md")), flags=re.M)[1:]
+        sections = [x.strip() for x in old if x.split("\n")[0].split()[-1] in kept]
+        found = [re.match(re.escape(MARK) + r"\n<!-- counts (.*) -->\n", text) for text in kept.values()]
+        if len(sections) != len(kept) or not all(found):
+            raise RuntimeError("a session from another computer has no section in developer.md or no counts; run sync on that computer or restore the log from git")
+        counts = [json.loads(m.group(1)) for m in found]
     for s in sessions:
-        head = f"{MARK}\n\n# Session {session_file(s)}\n\nTimes are UTC. `[REDACTED …]` marks values removed because they looked private."
+        sections.append(render_developer_section(s))
+        counts.append(count_tools(s))
+        head = f"{MARK}\n<!-- counts {json.dumps(counts[-1])} -->\n\n# Session {session_file(s)}\n\nTimes are UTC. `[REDACTED …]` marks values removed because they looked private."
         wanted[f"sessions/{session_file(s)}.md"] = head + "\n\n" + "\n\n---\n\n".join(render_turn(t) for t in s["turns"]) + "\n"
-    wanted["developer.md"] = render_developer(sessions)
-    wanted["toolchain.md"] = render_toolchain(sessions)
+    wanted["developer.md"] = render_developer(sections)
+    wanted["toolchain.md"] = render_toolchain(counts)
     for name, text in wanted.items():
         write_file(os.path.join(LOG, name), text)
     for path in glob.glob(glob.escape(LOG) + "/sessions/*.md"):
-        if "sessions/" + os.path.basename(path) not in wanted:
-            with open(path, encoding="utf-8") as f:
-                ours = f.readline().strip() == MARK
-            if ours:
-                os.remove(path)
+        name = os.path.basename(path)
+        if "sessions/" + name not in wanted and name[:-len(".md")] not in kept and read_text(path).startswith(MARK):
+            os.remove(path)
     return sessions
 
 
