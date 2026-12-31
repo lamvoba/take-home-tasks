@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: converts-an-unfamiliar-dotnet-service
+expected_outcome: |
+  A Linux image that serves carriers, rates and cutoff with the same data as on Windows, runs as non-root and reports its health.
+  The label printer stays in a complete Windows build and is absent on Linux. The encrypted token file gets a migration step.
+context:
+  scaffold_script: place-files.sh
