@@ -306,3 +306,76 @@ Entries were written from the session record on 2026-12-30, after the turns they
 - **Why:** not stated
 - **Consequence:** not every commit on the branch has an image any more, so the runbook says where to find the newest tag. Changes to the runbook, the READMEs and the proposal still publish an image.
 - **Checked by:** `actionlint` 1.7.7 has no complaint about the new lines; it only rejects `queue: max`, which it doesn't know and GitHub already accepted. The filter applied by hand to earlier commits: the two that only change `ai-journey/` are skipped. Not yet run on GitHub.
+
+## D31: Turn the finished work into a reusable skill and agent
+
+- **Date and turn:** 2026-12-31, [turn 1](log/sessions/2026-12-31-3ee9ef75.md#turn-1)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "after explore our goal is create skill and agent so that ai can explore a new code, then find the solution and convert it to linux container"
+- **Why:** not stated here; in the next turn: "so we can have more advance in reuse"
+- **Result:** the agent built one large skill and one agent. Replaced in the next turn, see D32.
+- **Checked by:** one run on FreightDesk, a small Windows service the agent made up for testing. It was converted, but the structure wasn't what the developer wanted.
+
+## D32: One skill per step instead of one large skill
+
+- **Date and turn:** 2026-12-31, [turn 2](log/sessions/2026-12-31-3ee9ef75.md#turn-2)
+- **Type:** override
+- **Decided by:** developer, who set the steps and their order; the agent chose the names and files
+- **Developer's words:** "you actually create the skill and agent while i actually need you explore first. adjust the agent and skill follow below, so we can have more advance in reuse"
+- **Options:** one skill for the whole migration, as the agent had built; one skill for each step
+- **Why:** reuse
+- **Result:** `explore-windows-coupling`, `e2e-baseline`, `linux-container-solutions`, `record-adr` and `linux-container-implement`, plus `github-actions-pipeline` and `helm-chart`, which are only used when somebody asks for them ("if user mention it's require"). The agent `linux-container-migrator` follows the same steps.
+- **Checked by:** see D33
+
+## D33: Always compare three approaches, and let the developer choose
+
+- **Date and turn:** 2026-12-31, [turn 2](log/sessions/2026-12-31-3ee9ef75.md#turn-2)
+- **Type:** decision
+- **Decided by:** developer
+- **Developer's words:** "Ask Developer to pick the solution then track and document it as ADR" and "keep human in touch for big decision and especially step 3"
+- **Options:** the three to compare every time: split the app and leave the rest on Windows; run the app fully on Linux with a Windows server behind it; convert everything and replace the Windows parts, such as CUPS instead of the spooler
+- **Why:** not stated
+- **Consequence:** the agent stops after the comparison, even if one approach looks obvious. The end-to-end tests are written before the change and prove the result after it.
+- **Checked by:** one run on FreightDesk. The agent stopped with its questions and had changed no application code. The main agent, not the developer, then played the developer and chose CUPS and .NET 8 against the agent's advice, and asked for a Helm chart. The decision record quotes that answer and marks missing reasons as "not stated". The test agent reports 20 of 20 end-to-end tests passing. The main agent rebuilt the image and checked it separately: all endpoints answer correctly, the label reaches a stand-in printer unchanged, only printing fails without CUPS, and 10 of 10 container checks pass.
+- **Not checked:** anything on Windows, a real printer, a cluster, an application that isn't .NET, and the first two approaches carried out with the new skills
+
+## D34: Explore solutions with the "least new code" guide, in short form
+
+- **Date and turn:** 2026-12-31, [turn 3](log/sessions/2026-12-31-3ee9ef75.md#turn-3)
+- **Type:** decision
+- **Decided by:** developer; the agent chose what to keep
+- **Developer's words:** "Modify it to keep the high level rule. don't need too many detail like above"
+- **Why:** not stated
+- **Result:** five rules in `linux-container-solutions`. The coding details were left out, because this step only explores. The guide's `shortcut:` code comments were left out because of [D17](#d17-no-comments-in-source-code-or-configuration); known limits go into the document. The agent made both of these choices, not confirmed.
+- **Checked by:** not checked; the test run in D33 was already past this step
+
+## D35: The agent's question used other letters than its own comparison
+
+- **Date and turn:** 2026-12-31, [turn 2](log/sessions/2026-12-31-3ee9ef75.md#turn-2)
+- **Type:** agent mistake
+- **Decided by:** agent, found in its own live test
+- **What was wrong:** the comparison called the fully Linux approach C, but the question listed it as A, because the skill said to put the recommendation first. An answer of "A" could have been recorded as the wrong decision. The test agent also wrote comments into the test code, which [D17](#d17-no-comments-in-source-code-or-configuration) rules out.
+- **Result:** the skills and the agent now keep the letters of the comparison and put explanations into documents
+- **Checked by:** not checked again with a new run
+
+## D36: Details the agent chose for the pipeline and chart skills
+
+- **Date and turn:** 2026-12-31, [turn 2](log/sessions/2026-12-31-3ee9ef75.md#turn-2)
+- **Type:** decision
+- **Decided by:** agent, not confirmed
+- **Choices and why:**
+  - the templates are generalised from this repository's own workflows and chart, because those were already reviewed
+  - the pipeline template publishes from `main`, not from a feature branch
+  - it has an extra job that runs the container checks against the built image
+- **Checked by:** `actionlint` 1.7.12 only rejects `queue`, as in [D30](#d30-dont-publish-an-image-for-changes-outside-the-application). `helm lint` passes, and 4 of 4 manifests match the Kubernetes and Gateway API schemas. The extra job never ran on GitHub, and the chart was never installed.
+
+## D37: The tracker deletes logs that were recorded on another computer
+
+- **Date and turn:** 2026-12-31, [turn 4](log/sessions/2026-12-31-3ee9ef75.md#turn-4)
+- **Type:** agent mistake
+- **Decided by:** agent, not confirmed
+- **What was wrong:** `track.py sync` rebuilds the log only from the transcripts on the current computer and deletes every other generated session log. The eight earlier sessions were recorded on another computer, so running it here would have removed them.
+- **Result:** this session was rendered with the tracker's own code into a temporary folder, then added to the existing log. Tracking was off, so there are no file snapshots for it.
+- **Open:** the tracker itself isn't fixed. The next sync on the other computer, which its hooks start after every turn, will remove this session's log from the working copy there. Don't commit that deletion.
+- **Checked by:** the eight earlier session files are unchanged in git
