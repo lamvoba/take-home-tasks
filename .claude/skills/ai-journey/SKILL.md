@@ -18,6 +18,8 @@ be complete and true. A script does the complete part. You do the part that need
 | `README.md` | you and the developer, at the end | the write-up for reviewers |
 
 Never edit `log/` by hand: it is rebuilt from Claude Code's transcripts and the edits would be lost.
+Sessions recorded on another computer have no transcript here, so they are kept as they are. After a merge
+conflict in `developer.md` or `toolchain.md`, keep every session section and run `track.py sync`.
 
 The script is `.claude/skills/ai-journey/scripts/track.py`, run with `python3` from the repository
 root. Run it without arguments for the full command list.

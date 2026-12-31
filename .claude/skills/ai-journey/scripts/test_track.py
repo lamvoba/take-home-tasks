@@ -152,6 +152,30 @@ class TrackTest(unittest.TestCase):
         self.run_track("exclude", "99991111")
         self.assertNotIn("> one", self.log("developer.md"))
 
+    def test_sessions_from_another_computer_are_kept(self):
+        other = "77777777-2222-3333-4444-555555555555"
+        self.prompt("first computer")
+        self.call("Bash", {"command": "ls", "description": "List"})
+        self.run_track("sync")
+        shutil.rmtree(self.repo + "/.git/ai-journey")
+        os.remove(self.transcript)
+        self.transcript = self.transcript.replace(SID, other)
+        self.prompt("second computer")
+        self.call("Bash", {"command": "ls", "description": "List"})
+        before = self.log()
+        for _ in range(2):
+            self.run_track("sync")
+            self.assertEqual(self.log(), before)
+            developer = self.log("developer.md")
+            self.assertEqual(developer.count("## Session "), 2)
+            self.assertLess(developer.index("> first computer"), developer.index("> second computer"))
+            self.assertIn("- `Bash`: 2\n", self.log("toolchain.md"))
+        self.run_track("exclude", SID[:8])
+        self.assertNotIn("> first computer", self.log("developer.md"))
+        self.assertIn("- `Bash`: 1\n", self.log("toolchain.md"))
+        self.assertFalse(os.path.exists(f"{self.repo}/senior-devops-engineer/ai-journey/log/sessions/2026-01-01-{SID[:8]}.md"))
+        self.assertIn("> second computer", self.log("developer.md"))
+
     def test_hooks_do_nothing_on_a_branch_without_the_script(self):
         self.run_track("install")
         with open(self.repo + "/.claude/settings.local.json") as f:
